@@ -30,3 +30,12 @@
   font-display: swap;
   src: url('/fonts/JetBrainsMono-Regular.woff2') format('woff2');
 }
+
+/* Plus Jakarta Sans — display face for the public marketing landing (variable: 200–800) */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/PlusJakartaSans-Variable.woff2') format('woff2');
+}

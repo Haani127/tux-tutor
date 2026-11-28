@@ -1,84 +1,7 @@
 /* ==========================================================================
-   TUX TUTOR — APPLE STORE-STYLE TYPOGRAPHY & DESIGN SYSTEM
-   Theme: Off-white light mode (#FBFBFD) with Crimson (#DC2626) as only accent.
+   TUX TUTOR — BASE TYPOGRAPHY & APPLE-STYLE GLOBAL UTILITIES
+   Tokens live in tokens.css (single source of truth).
    ========================================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
-
-:root {
-  /* === FONT FAMILIES === */
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif;
-  --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
-  --font-sans:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', 'SF Mono', monospace; /* USE ONLY FOR TERMINAL CODE BLOCKS */
-
-  /* === TYPOGRAPHIC SCALE === */
-  --text-display: clamp(40px, 6vw, 72px); /* Display (hero page titles) */
-  --text-h2:      clamp(28px, 4vw, 48px); /* Section heading */
-  --text-h3:      20px;                   /* Card heading */
-  --text-body:    17px;                   /* Apple default body */
-  --text-caption: 13px;                   /* Small / caption */
-  --text-eyebrow: 13px;                   /* Eyebrow label */
-
-  /* Standard aliases */
-  --text-xs:      12px;
-  --text-sm:      13px;
-  --text-base:    17px;
-  --text-md:      17px;
-  --text-lg:      20px;
-  --text-xl:      clamp(24px, 3vw, 32px);
-  --text-2xl:     clamp(28px, 4vw, 48px);
-  --text-3xl:     clamp(40px, 6vw, 72px);
-
-  /* === FONT WEIGHTS (Apple uses 300, 400, 600, 700. Skip 500) === */
-  --weight-light:    300;
-  --weight-regular:  400;
-  --weight-semibold: 600;
-  --weight-bold:     700;
-
-  /* === LINE HEIGHTS === */
-  --leading-display: 1.05; /* Display hero */
-  --leading-h2:      1.10; /* Section heading */
-  --leading-h3:      1.20; /* Card heading */
-  --leading-body:    1.65; /* Body text (Apple's relaxed reading) */
-  --leading-caption: 1.50; /* Caption */
-
-  /* === LETTER SPACING === */
-  --tracking-display: -0.025em; /* Apple's signature tightness */
-  --tracking-h2:      -0.02em;
-  --tracking-h3:      -0.01em;
-  --tracking-body:    0em;      /* NO letter-spacing on body text */
-  --tracking-eyebrow: 0.08em;   /* Eyebrows uppercase */
-
-  /* === SPACING RULES (Multiples of 8px) === */
-  --space-8:   8px;
-  --space-16:  16px;
-  --space-24:  24px;  /* Card padding */
-  --space-32:  32px;
-  --space-40:  40px;  /* Section padding mobile */
-  --space-48:  48px;
-  --space-64:  64px;
-  --space-80:  80px;  /* Section padding desktop */
-
-  /* Legacy aliases for safety */
-  --space-1:   8px;
-  --space-2:   8px;
-  --space-3:   16px;
-  --space-4:   16px;
-  --space-5:   24px;
-  --space-6:   24px;
-  --space-10:  40px;
-  --space-12:  48px;
-  --space-20:  80px;
-
-  /* === BORDER RADIUS (Apple shapes) === */
-  --radius-card: 18px;    /* Apple Store cards */
-  --radius-input: 12px;   /* Form inputs */
-  --radius-pill: 980px;   /* Apple's pill shape for buttons */
-
-  /* Transition curves */
-  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1.0);
-}
 
 /* Base Body */
 body {
@@ -123,12 +46,12 @@ h3, .apple-h3 {
 
 /* Eyebrow Label */
 .apple-eyebrow {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-eyebrow);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--color-accent); /* Crimson #DC2626 */
+  color: var(--color-accent); /* Warm brick */
 }
 
 /* Body Text */
@@ -156,39 +79,55 @@ h1 span, h2 span, h3 span, .apple-display span, .apple-display-headline span {
 }
 
 .headline-accent {
-  color: var(--color-accent); /* #DC2626 */
-  font-weight: var(--weight-bold); /* 700 */
+  color: var(--color-accent); /* Warm brick */
+  font-weight: var(--weight-semibold);
 }
 
 .headline-rest {
   color: var(--color-text-primary); /* #1D1D1F */
-  font-weight: var(--weight-bold); /* 700 */
+  font-weight: var(--weight-semibold);
 }
 
 /* Apple Buttons */
 button.apple-btn-primary,
 .apple-btn-primary {
   background-color: var(--color-accent);
-  color: #FFFFFF;
+  color: var(--color-on-accent);
   font-family: var(--font-body);
-  font-size: 16px;
-  font-weight: var(--weight-semibold);
-  padding: 13px 24px;
-  border-radius: var(--radius-pill); /* 980px pill */
-  letter-spacing: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-pill);
+  letter-spacing: var(--tracking-body);
   border: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   text-decoration: none;
-  transition: opacity 0.2s var(--ease-apple), background-color 0.2s var(--ease-apple);
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    transform var(--duration-fast) var(--ease-apple),
+    opacity var(--duration-fast) var(--ease-apple);
 }
 
 button.apple-btn-primary:hover:not(:disabled),
 .apple-btn-primary:hover:not(:disabled) {
   background-color: var(--color-accent-hover);
+  transform: scale(1.01);
+}
+
+button.apple-btn-primary:active:not(:disabled),
+.apple-btn-primary:active:not(:disabled) {
+  background-color: var(--color-accent-active);
+  transform: scale(0.99);
+}
+
+button.apple-btn-primary:focus-visible,
+.apple-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 button.apple-btn-primary:disabled,
@@ -202,28 +141,41 @@ button.apple-btn-primary:disabled,
   color: var(--color-text-primary);
   border: 1px solid var(--color-text-primary);
   font-family: var(--font-body);
-  font-size: 17px;
+  font-size: var(--text-base);
   font-weight: var(--weight-regular);
-  padding: 12px 24px;
+  padding: var(--space-3) var(--space-6);
   border-radius: var(--radius-pill);
-  letter-spacing: 0;
+  letter-spacing: var(--tracking-body);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   text-decoration: none;
-  transition: background-color 0.2s var(--ease-apple), opacity 0.2s var(--ease-apple);
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    transform var(--duration-fast) var(--ease-apple),
+    opacity var(--duration-fast) var(--ease-apple);
 }
 
 .apple-btn-secondary:hover {
-  background-color: rgba(29, 29, 31, 0.05);
+  background-color: var(--color-bg-elevated);
+  transform: scale(1.01);
+}
+
+.apple-btn-secondary:active {
+  transform: scale(0.99);
+}
+
+.apple-btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 /* Apple Link Style */
 button.apple-link,
 .apple-link {
-  color: var(--color-accent); /* #DC2626 */
+  color: var(--color-accent);
   text-decoration: none;
   font-family: var(--font-body);
   font-weight: var(--weight-semibold);
@@ -232,7 +184,7 @@ button.apple-link,
   padding: 0;
   margin: 0;
   cursor: pointer;
-  transition: opacity 0.2s var(--ease-apple);
+  transition: opacity var(--duration-fast) var(--ease-apple);
 }
 
 .apple-link:hover {

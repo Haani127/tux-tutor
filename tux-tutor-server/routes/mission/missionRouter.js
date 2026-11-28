@@ -1,40 +1,33 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
 const {
   getMission,
   startMission,
   getHint,
+  askTux,
   saveProgress,
+  recordMissionFailure,
+  recordMissionAbandoned,
+  recordSudoCommand,
   completeMission,
 } = require('./missionController');
 const { authMiddleware } = require('../../middleware/auth');
+const { askTuxLimiter, missionEventLimiter, missionWriteLimiter } = require('../../src/middleware/rateLimiter');
 
 const router = express.Router();
 
-// Optional auth helper: decodes token if present without rejecting if absent
-function optionalAuth(req, res, next) {
-  const authHeader = req.headers.authorization ?? '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  if (token) {
-    try {
-      req.user = jwt.verify(
-        token,
-        process.env.JWT_SECRET || 'tux_tutor_super_secret_jwt_key_2026'
-      );
-    } catch {
-      // ignore invalid token for optional auth
-    }
-  }
-  next();
-}
-
-// Public or optionally authenticated mission fetch
-router.get('/:id', optionalAuth, getMission);
+// Mission content (including validation scripts) is only for signed-in users.
+router.get('/:id', authMiddleware, getMission);
 
 // Authenticated progression endpoints
-router.post('/:id/start', authMiddleware, startMission);
-router.post('/:id/hints/:index', authMiddleware, getHint);
-router.post('/:id/progress', authMiddleware, saveProgress);
-router.post('/:id/complete', authMiddleware, completeMission);
+router.post('/:id/start', authMiddleware, missionWriteLimiter, startMission);
+router.post('/:id/hints/:index', authMiddleware, missionWriteLimiter, getHint);
+// LLM-backed, so it is budgeted per user. Runs after auth so the limiter can
+// key on req.user.id instead of the shared IP.
+router.post('/:id/ask-tux', authMiddleware, askTuxLimiter, askTux);
+router.post('/:id/progress', authMiddleware, missionWriteLimiter, saveProgress);
+router.post('/:id/failure', authMiddleware, missionWriteLimiter, recordMissionFailure);
+router.post('/:id/abandoned', authMiddleware, missionEventLimiter, missionWriteLimiter, recordMissionAbandoned);
+router.post('/:id/commands', authMiddleware, missionWriteLimiter, recordSudoCommand);
+router.post('/:id/complete', authMiddleware, missionWriteLimiter, completeMission);
 
 module.exports = router;

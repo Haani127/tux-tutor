@@ -160,7 +160,7 @@ test.describe('Mission Completion XP & Progress Synchronization', () => {
             steps: [{ id: 's1', text: 'Create hello.txt', check: 'test -f hello.txt' }],
             seedFiles: [],
             setupScript: '',
-            validateScript: 'true',
+            validateScript: "echo '{{nonce}}' > ~/.tux_validation_nonce",
             totalHints: 0,
             hintsUsed: 0,
             revealedHints: [],
@@ -174,7 +174,12 @@ test.describe('Mission Completion XP & Progress Synchronization', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: true, missionId: 1, status: 'in_progress' }),
+        body: JSON.stringify({
+          success: true,
+          missionId: 1,
+          status: 'in_progress',
+          nonce: 'e2e-validation-nonce',
+        }),
       });
     });
 

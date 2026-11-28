@@ -4,8 +4,11 @@ const bcrypt = require('bcryptjs');
 const passport = require('../config/passport');
 const { generateAndStoreOtp, removeOtpRecord, verifyAndConsumeOtp, COOLDOWN_SECONDS } = require('../services/otpService');
 const { sendOtpEmail, sendPasswordResetEmail } = require('../services/emailService');
+const { verifyGoogleIdToken } = require('../services/googleTokenService');
 const prisma = require('../../db');
 const { recordLoginAttempt, recordSignupSuccess, logger } = require('../utils/logger');
+const { createUserWithUniqueUsername } = require('../utils/username');
+const { JWT_SECRET, FRONTEND_URL } = require('../config/env');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,23 +26,34 @@ function buildAuthUser(user) {
     xp: user.xp,
     level: user.level,
     streak: user.streak,
+    streakFreezes: user.streakFreezes ?? 0,
     createdAt: user.createdAt,
   };
+}
+
+/**
+ * Session-invalidation tag: the last 10 characters of the user's current
+ * bcrypt hash (or 'oauth' for password-less accounts). When the password is
+ * changed or reset, previously issued tokens no longer match and are rejected
+ * by requireAuth — stolen sessions cannot outlive a password change.
+ */
+function passwordTag(user) {
+  return user.password ? user.password.slice(-10) : 'oauth';
 }
 
 /**
  * Signs a JWT containing the user's identity and optional displayName.
  */
 function signAuthToken(user, expiresIn) {
-  const secret = process.env.JWT_SECRET || 'tux_tutor_super_secret_jwt_key_2026';
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       username: user.username,
       displayName: user.displayName?.trim() || null,
+      pv: passwordTag(user),
     },
-    secret,
+    JWT_SECRET,
     { expiresIn }
   );
 }
@@ -53,7 +67,8 @@ function signAuthToken(user, expiresIn) {
  * Logs all failed attempts to DB (LoginLog) and Winston auth.log. Never logs password.
  */
 async function login(req, res) {
-  const clientIp = (req.headers['x-forwarded-for']?.split(',')[0] || req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
+  // req.ip respects Express `trust proxy`; never parse spoofable headers manually.
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
   const { email, password, rememberMe } = req.body;
 
   try {
@@ -203,7 +218,6 @@ async function sendOtp(req, res) {
     });
 
     if (existingUser) {
-      console.log(`[sendOtp Conflict] Duplicate email detected for: ${normalizedEmail}`);
       return res.status(409).json({
         status: 409,
         code: 'EMAIL_ALREADY_EXISTS',
@@ -281,8 +295,8 @@ async function verifyOtp(req, res) {
     });
 
     if (isNewUser) {
-      const clientIp = (req.headers['x-forwarded-for']?.split(',')[0] || req.ip || req.socket?.remoteAddress || '127.0.0.1').trim();
-      recordSignupSuccess({
+      const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+      await recordSignupSuccess({
         email: user.email,
         username: user.username,
         ipAddress: clientIp,
@@ -450,11 +464,11 @@ async function forgotPassword(req, res) {
       where: { email: normalizedEmail },
     });
 
+    // Anti-enumeration: always answer identically whether or not the account
+    // exists, and only do the (slightly expensive) work for real accounts.
+    const genericMessage = 'If an account exists for this email, a reset link has been sent — check your inbox. The link expires in 15 minutes.';
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        error: 'No account found with this email address.',
-      });
+      return res.status(200).json({ success: true, message: genericMessage });
     }
 
     // Invalidate existing reset tokens for this user
@@ -463,23 +477,25 @@ async function forgotPassword(req, res) {
     });
 
     // Generate cryptographically secure random token (UUID or 32-byte hex)
-    const token = crypto.randomBytes(32).toString('hex');
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    // Store only a SHA-256 digest — a DB leak must not yield usable tokens.
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes expiry
 
     // Save token to database
     await prisma.passwordResetToken.create({
       data: {
-        token,
+        token: tokenHash,
         userId: user.id,
         expiresAt,
       },
     });
 
     // Construct reset link: https://tuxtutor.com/reset-password?token=<token> or local dev URL
-    const clientBaseUrl = process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? 'https://tuxtutor.com' : 'http://localhost:5173');
-    const resetLink = `${clientBaseUrl}/reset-password?token=${token}`;
+    const clientBaseUrl = FRONTEND_URL;
+    const resetLink = `${clientBaseUrl}/reset-password?token=${rawToken}`;
 
-    console.log(`[forgotPassword] Reset link generated for ${user.email}: ${resetLink}`);
+    logger.info('Password reset link generated', { userId: user.id });
 
     // Dispatch email
     try {
@@ -488,13 +504,13 @@ async function forgotPassword(req, res) {
         resetLink,
       });
     } catch (mailErr) {
-      console.warn('[forgotPassword] Email dispatch warning (sandbox fallback):', mailErr.message);
-      // In local dev, the link is logged above so testing can proceed uninterrupted
+      logger.warn('Password reset email dispatch failed', { userId: user.id, error: mailErr.message });
+      // Never log the reset link itself — it is bearer secret material.
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Reset link sent to your registered email — check your inbox. Expires in 15 minutes.',
+      message: genericMessage,
     });
   } catch (err) {
     console.error('[forgotPassword Error]:', err.message);
@@ -521,9 +537,11 @@ async function verifyResetToken(req, res) {
     }
 
     const cleanToken = token.trim();
+    // Tokens are stored as SHA-256 digests — hash the presented token to look it up.
+    const tokenHash = crypto.createHash('sha256').update(cleanToken).digest('hex');
 
     const record = await prisma.passwordResetToken.findUnique({
-      where: { token: cleanToken },
+      where: { token: tokenHash },
       include: {
         user: {
           select: { id: true, email: true, username: true },
@@ -597,10 +615,11 @@ async function resetPassword(req, res) {
       });
     }
 
-    // Verify token exists and is valid
+    // Verify token exists and is valid (tokens are stored hashed)
     const cleanToken = token.trim();
+    const tokenHash = crypto.createHash('sha256').update(cleanToken).digest('hex');
     const record = await prisma.passwordResetToken.findUnique({
-      where: { token: cleanToken },
+      where: { token: tokenHash },
       include: { user: true },
     });
 
@@ -685,29 +704,25 @@ async function findOrCreateGoogleUser({ googleId, email, name }) {
     return { user, isNew: false };
   }
 
-  // 2. Create new user account automatically
+  // 2. Create new user account automatically (P2002-safe username handling)
   const rawUsername = (name || normalizedEmail.split('@')[0] || `google_${googleId || Date.now()}`)
     .toLowerCase()
     .replace(/[^a-zA-Z0-9_]/g, '_');
-  let username = rawUsername;
-  let suffix = 1;
-  while (await prisma.user.findUnique({ where: { username } })) {
-    username = `${rawUsername}_${suffix}`;
-    suffix += 1;
-  }
 
-  user = await prisma.user.create({
-    data: {
-      username,
-      email: normalizedEmail,
-      displayName: cleanName,
-      googleId: googleId ? String(googleId) : null,
-      password: null,
-      xp: 0,
-      level: 1,
-      streak: 0,
-    },
-  });
+  user = await createUserWithUniqueUsername(rawUsername, (username) =>
+    prisma.user.create({
+      data: {
+        username,
+        email: normalizedEmail,
+        displayName: cleanName,
+        googleId: googleId ? String(googleId) : null,
+        password: null,
+        xp: 0,
+        level: 1,
+        streak: 0,
+      },
+    })
+  );
 
   recordSignupSuccess({
     email: user.email,
@@ -720,45 +735,51 @@ async function findOrCreateGoogleUser({ googleId, email, name }) {
 
 /**
  * POST /api/auth/google
- * Direct / token-based Google Authentication (One-Tap, Token or Dev Mock)
+ * Token-based Google Authentication (Google Identity Services / One Tap).
+ *
+ * SECURITY: the identity MUST come from a signature-verified Google ID token.
+ * We never accept client-supplied email/name/googleId fields — trusting those
+ * would let anyone take over any account by posting its email address.
  */
 async function handleGoogleAuth(req, res) {
   try {
-    const { email, name, googleId, credential } = req.body;
+    const { credential } = req.body;
 
-    let targetEmail = email;
-    let targetName = name;
-    let targetGoogleId = googleId;
-
-    if (credential && typeof credential === 'string') {
-      try {
-        const decoded = jwt.decode(credential);
-        if (decoded && decoded.email) {
-          targetEmail = decoded.email;
-          targetName = decoded.name || decoded.given_name;
-          targetGoogleId = decoded.sub;
-        }
-      } catch (e) {
-        console.warn('[Google Auth] Failed to decode Google credential JWT:', e.message);
-      }
-    }
-
-    if (!targetEmail || typeof targetEmail !== 'string') {
+    if (!credential || typeof credential !== 'string') {
       return res.status(400).json({
         success: false,
-        error: 'A valid email from Google is required.',
+        error: 'A Google sign-in credential is required.',
+      });
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId || clientId === 'dummy_google_client_id') {
+      return res.status(503).json({
+        success: false,
+        error: 'Google sign-in is not configured on this server.',
+      });
+    }
+
+    let payload;
+    try {
+      payload = await verifyGoogleIdToken(credential, clientId);
+    } catch (verifyErr) {
+      logger.warn('Google credential verification rejected', { error: verifyErr.message });
+      return res.status(401).json({
+        success: false,
+        error: 'Google sign-in could not be verified. Please try again.',
       });
     }
 
     const { user, isNew } = await findOrCreateGoogleUser({
-      googleId: targetGoogleId,
-      email: targetEmail,
-      name: targetName,
+      googleId: payload.sub,
+      email: payload.email,
+      name: payload.name || payload.given_name,
     });
 
     const token = signAuthToken(user, '7d');
     const authUser = buildAuthUser(user);
-    const googleName = (typeof targetName === 'string' && targetName.trim()) || authUser.name || null;
+    const googleName = (typeof payload.name === 'string' && payload.name.trim()) || authUser.name || null;
     const isNewGoogleUser = Boolean(isNew);
 
     return res.status(200).json({
@@ -776,7 +797,7 @@ async function handleGoogleAuth(req, res) {
         : 'Successfully signed in with Google!',
     });
   } catch (err) {
-    console.error('[handleGoogleAuth Error]:', err.message);
+    logger.error('Google authentication failed', { error: err.message });
     return res.status(500).json({
       success: false,
       error: 'Google authentication failed. Please try again.',
@@ -790,10 +811,10 @@ async function handleGoogleAuth(req, res) {
  */
 function initiateGoogleOAuth(req, res, next) {
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
-  const clientBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const clientBaseUrl = FRONTEND_URL;
 
   if (!googleClientId || googleClientId === 'dummy_google_client_id') {
-    return res.redirect(`${clientBaseUrl}/?auth_error=${encodeURIComponent('Google OAuth is not configured on this server.')}`);
+    return res.redirect(`${clientBaseUrl}/login?auth_error=${encodeURIComponent('Google OAuth is not configured on this server.')}`);
   }
 
   return passport.authenticate('google', {
@@ -805,15 +826,19 @@ function initiateGoogleOAuth(req, res, next) {
 
 /**
  * GET /api/auth/google/callback
- * Handles Google OAuth redirect callback
+ * Handles Google OAuth redirect callback.
+ *
+ * SECURITY: the JWT is returned in the URL *fragment* (`#...`), which browsers
+ * never send to any server — unlike query strings, fragments do not leak into
+ * server access logs, proxies, or the Referer header.
  */
 function handleGoogleCallback(req, res, next) {
-  const clientBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const clientBaseUrl = FRONTEND_URL;
 
   passport.authenticate('google', { session: false }, (err, result, info) => {
     if (err || !result) {
       const msg = encodeURIComponent(err?.message || info?.message || 'Google authentication was cancelled.');
-      return res.redirect(`${clientBaseUrl}/?auth_error=${msg}`);
+      return res.redirect(`${clientBaseUrl}/login#auth_error=${msg}`);
     }
 
     const { user, isNew, googleName } = result;
@@ -827,7 +852,10 @@ function handleGoogleCallback(req, res, next) {
       params.set('google_name', resolvedGoogleName);
     }
 
-    return res.redirect(`${clientBaseUrl}/?${params.toString()}`);
+    // Redirect to /login — the page that consumes auth_token (AuthPage's
+    // OAuth-return effect) — not to "/", which just forwards to /login
+    // and would strip the URL fragment along the way.
+    return res.redirect(`${clientBaseUrl}/login#${params.toString()}`);
   })(req, res, next);
 }
 

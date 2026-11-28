@@ -34,8 +34,12 @@ export default function TerminalToolbar({
   return (
     <header className={styles.toolbar} aria-label="Terminal controls">
       <div className={styles.leftGroup}>
+        <span className={styles.trafficLights} aria-hidden="true">
+          <span className={styles.dotRed} />
+          <span className={styles.dotYellow} />
+          <span className={styles.dotGreen} />
+        </span>
         <div className={styles.statusIndicator}>
-          <span className={styles.pulseDot} aria-hidden="true" />
           <span className={styles.terminalLabel}>
             <TermIcon size={13} className={styles.termIcon} />
             user@tux

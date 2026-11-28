@@ -1,3 +1,5 @@
+/* Boot screen — calm dark loading state for the Linux runtime. */
+
 .bootScreen {
   position: fixed;
   inset: 0;
@@ -30,25 +32,28 @@
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-text-secondary);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
   margin-bottom: var(--space-2);
 }
 
 .eyebrowIcon {
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .title {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-h2);
   color: var(--color-text-primary);
+  line-height: var(--leading-h2);
+  margin: 0;
 }
 
 .loadingBox {
@@ -63,7 +68,8 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  letter-spacing: var(--tracking-wide);
+  letter-spacing: var(--tracking-snug);
+  margin: 0;
 }
 
 .progressTrackWrap {
@@ -73,8 +79,7 @@
 
 .infoNote {
   font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  opacity: 0.6;
+  color: var(--color-text-muted);
   max-width: 360px;
   line-height: var(--leading-normal);
 }
@@ -82,13 +87,14 @@
 .errorBox {
   width: 100%;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
 
 .errorMessage {
@@ -101,21 +107,21 @@
 }
 
 .errorIcon {
-  color: var(--color-secondary-red);
+  color: var(--color-error);
   flex-shrink: 0;
   margin-top: 2px;
 }
 
 .detailsList {
   background-color: var(--color-background);
-  border: 1px solid var(--color-dark-burgundy);
-  border-radius: var(--radius-xs);
-  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
 }
 
 .detailsLabel {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  font-size: 11px;
+  color: var(--color-text-muted);
   font-weight: var(--weight-semibold);
   display: block;
   margin-bottom: var(--space-2);
@@ -125,38 +131,61 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
 }
 
 .detailsList code {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
 }
 
 .errorHint {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  margin: 0;
 }
 
 .retryBtn {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
+  min-height: 38px;
   background-color: var(--color-primary);
-  color: #FFFFFF;
-  border: 1px solid var(--color-secondary-red);
-  border-radius: var(--radius-xs);
-  padding: var(--space-2) var(--space-4);
+  color: var(--color-on-accent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-4);
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-apple);
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    transform var(--duration-fast) var(--ease-apple);
 }
 
 .retryBtn:hover {
   background-color: var(--color-secondary-red);
+  transform: scale(1.01);
+}
+
+.retryBtn:active {
+  transform: scale(0.99);
+}
+
+.retryBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retryBtn:hover,
+  .retryBtn:active {
+    transform: none;
+  }
 }

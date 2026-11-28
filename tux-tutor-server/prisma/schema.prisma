@@ -22,12 +22,28 @@ model User {
   streakCurrent       Int                  @default(0) @map("streak_current")
   streakBest          Int                  @default(0) @map("streak_best")
   lastActiveDate      DateTime?            @map("last_active_date")
+  lastDailyCompletedDate String?           @map("last_daily_completed_date")
+  // Streak freeze: earned 1 per week (max 2 banked). Used automatically when
+  // the user misses a day so the streak does not reset.
+  streakFreezes      Int                  @default(1) @map("streak_freezes")
+  lastFreezeGrantedAt DateTime?          @map("last_freeze_granted_at")
+  sudoCount           Int                  @default(0) @map("sudo_count")
+  failureCount        Int                  @default(0) @map("failure_count")
+  nightOwl            Boolean              @default(false) @map("night_owl")
+  suspiciousCompletionCount Int             @default(0) @map("suspicious_completion_count")
+  suspiciousActivityFlaggedAt DateTime?     @map("suspicious_activity_flagged_at")
+  theme               String               @default("light")
+  terminalFontSize    Int                  @default(14) @map("terminal_font_size")
+  profileIsPublic    Boolean              @default(true) @map("profile_is_public")
+  role                String               @default("user")
   createdAt           DateTime             @default(now())
 
   userMissions        UserMission[]
   achievements        Achievement[]
   xpEvents            XpEvent[]
   passwordResetTokens PasswordResetToken[]
+  missionSecurityEvents MissionSecurityEvent[]
+  missionEvents       MissionEvent[]
 
   @@map("User")
 }
@@ -76,6 +92,8 @@ model Mission {
 
   worldRef          World?        @relation(fields: [worldId], references: [id], onDelete: Cascade)
   userMissions      UserMission[]
+  securityEvents    MissionSecurityEvent[]
+  events            MissionEvent[]
 
   @@map("Mission")
 }
@@ -90,13 +108,51 @@ model UserMission {
   startedAt      DateTime? @map("started_at")
   stepsCompleted Json?     @map("steps_completed")
   hintsUsed      Int       @default(0) @map("hints_used")
+  score          Int?
   xpAwarded      Int       @default(0) @map("xp_awarded")
+  // Ask Tux questions count toward the XP penalty but are tracked separately so
+  // they never unlock the mission's curated static hints.
+  askTuxUsed     Int       @default(0) @map("ask_tux_used")
+  // Per-session proof issued by POST /missions/:id/start and consumed by
+  // POST /missions/:id/complete. Null until a session is started.
+  validationNonce String?  @map("validation_nonce")
 
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   mission        Mission   @relation(fields: [missionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, missionId])
   @@map("UserMission")
+}
+
+model MissionSecurityEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  missionId Int      @map("mission_id")
+  reason    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([reason, createdAt])
+  @@map("MissionSecurityEvent")
+}
+
+model MissionEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  missionId Int      @map("mission_id")
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId, event, createdAt])
+  @@index([userId, createdAt])
+  @@map("MissionEvent")
 }
 
 // ── XP Events (for weekly leaderboard) ───────────────────────────────
@@ -120,6 +176,7 @@ model Achievement {
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, badge])
   @@map("Achievement")
 }
 

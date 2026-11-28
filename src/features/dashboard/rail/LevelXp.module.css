@@ -1,3 +1,5 @@
+/* Level & XP — quiet gold, large level label, thin progress line. */
+
 .section {
   display: flex;
   flex-direction: column;
@@ -7,42 +9,48 @@
 .overline {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-semibold);
+}
+
+.overline svg {
+  color: var(--color-gold-text);
 }
 
 .levelRow {
   display: flex;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .levelNum {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
   letter-spacing: var(--tracking-snug);
 }
 
 .xpNumbers {
   display: flex;
   align-items: baseline;
-  gap: var(--space-1);
+  gap: 4px;
 }
 
 .xpCurrent {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   font-variant-numeric: tabular-nums;
 }
 
 .xpNext {
-  font-size: var(--text-sm);
-  color: var(--color-gold);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }

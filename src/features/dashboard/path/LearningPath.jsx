@@ -11,20 +11,8 @@ import styles from './LearningPath.module.css';
  * @param {object[]} worlds — array of world objects from /api/dashboard
  */
 export default function LearningPath({ worlds = [] }) {
-  // Find current active world (first unlocked world that isn't fully completed)
-  const defaultExpandedId = (() => {
-    const currentWorld = worlds.find((w) => {
-      if (!w.unlocked) return false;
-      const allDone =
-        w.missions.every((m) => m.status === 'completed') &&
-        (w.boss?.status === 'completed' || !w.boss);
-      return !allDone;
-    });
-    return currentWorld?.id ?? worlds[0]?.id;
-  })();
-
-  // Allow independent toggling of worlds
-  const [expandedIds, setExpandedIds] = useState(() => new Set(defaultExpandedId ? [defaultExpandedId] : []));
+  // Keep every module closed on initial page load; learners open the one they need.
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
 
   const toggleWorld = (id) => {
     setExpandedIds((prev) => {

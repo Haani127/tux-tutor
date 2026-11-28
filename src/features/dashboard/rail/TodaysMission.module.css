@@ -1,86 +1,237 @@
+/* Command of the Day — white Apple card with a quiet red accent. */
+
 .block {
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-  transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-fast) var(--ease-apple);
+  gap: var(--space-4);
+  position: relative;
+  box-sizing: border-box;
+  transition:
+    transform var(--duration-normal) var(--ease-apple),
+    box-shadow var(--duration-normal) var(--ease-apple),
+    border-color var(--duration-normal) var(--ease-apple);
 }
 
 .block:hover {
   transform: scale(1.01);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-md);
+}
+
+.block.blockCompleted {
+  border-color: color-mix(in srgb, var(--color-success) 26%, transparent);
+}
+
+/* ── Header Row (Title & Countdown) ── */
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .overline {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
+.overline svg {
+  color: var(--color-accent);
+}
+
+.timerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  background-color: var(--color-bg-elevated);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.timerText {
+  letter-spacing: 0.02em;
+}
+
+/* ── Metadata Row ── */
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.moduleTag {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Completed State Content ── */
+.completedContent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.completedHeader {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.completedCheckIcon {
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.completedTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-snug);
+  margin: 0;
+  line-height: var(--leading-snug);
+}
+
+.completedMissionTitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  margin: 0;
+  padding-left: 27px;
+}
+
+/* ── Incomplete State Title & Description ── */
 .title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-primary);
   letter-spacing: var(--tracking-snug);
   line-height: var(--leading-snug);
   margin: 0;
 }
 
-.world {
+.description {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.footer {
+/* ── Rewards Row ── */
+.rewardRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 2px;
 }
 
 .xp {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-wide);
+  letter-spacing: var(--tracking-snug);
 }
 
-.block button {
-  display: inline-flex;
+/* ── Actions Row ── */
+.actionsRow {
+  display: flex;
+  margin-top: var(--space-1);
+  width: 100%;
+}
+
+.startButton,
+.nextMissionButton {
+  width: 100%;
+  min-height: 40px;
+  font-size: var(--text-sm);
+}
+
+.completedActions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.viewMissionButton {
+  width: 100%;
+  min-height: 40px;
+  font-size: var(--text-sm);
+}
+
+.comeBackText {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-snug);
+  text-align: center;
+  margin: 0;
+}
+
+/* ── Mastered State ── */
+.masteredBox {
+  padding: var(--space-4) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.trophyIconWrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-gold-muted);
+  color: var(--color-gold-text);
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background-color: var(--color-accent);
-  border: none;
-  color: #FFFFFF;
-  font-size: var(--text-sm);
-  padding: 8px 18px;
-  border-radius: var(--radius-pill);
+  margin-bottom: 2px;
+}
+
+.masteredTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-apple),
-    transform var(--duration-fast) var(--ease-spring);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-snug);
+  margin: 0;
 }
 
-.block button:hover {
-  background-color: var(--color-accent-hover);
-  transform: scale(1.03);
+.masteredDesc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  margin: 0;
 }
 
-.block button:active {
-  transform: scale(0.97);
+@media (prefers-reduced-motion: reduce) {
+  .block:hover {
+    transform: none;
+  }
 }

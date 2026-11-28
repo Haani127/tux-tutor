@@ -1,0 +1,21 @@
+.panel {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-md);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.strong {
+  background-color: var(--color-bg-surface);
+}
+
+.sm { border-radius: var(--radius-md); }
+.md { border-radius: var(--radius-lg); }
+.lg { border-radius: var(--radius-xl); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel {
+    background-color: var(--color-bg-surface);
+  }
+}

@@ -114,8 +114,8 @@ export default function SnakePathSvg({
           d={fullPathD}
           className={styles.backgroundTrack}
           data-testid={`snake-path-track-${theme.id}`}
-          stroke="rgba(255, 255, 255, 0.16)"
-          strokeWidth="6"
+          stroke="var(--color-track)"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray="8 8"
           fill="none"
@@ -130,7 +130,7 @@ export default function SnakePathSvg({
             strokeLinecap="round"
             fill="none"
             initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 0.45 }}
+            animate={{ pathLength: 1, opacity: 0.3 }}
             transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
             filter={`url(#${glowFilterId})`}
           />

@@ -1,15 +1,17 @@
 import styles from './Button.module.css';
 
 /**
- * Button — primary / secondary variants
+ * Button — Apple-style pill control.
  *
- * @param {'primary'|'secondary'} variant
- * @param {'button'|'submit'|'reset'} type
- * @param {string} [className]
- * @param {React.ReactNode} children
+ * @param {'primary'|'secondary'|'ghost'} [variant='primary']
+ * @param {'sm'|'md'|'lg'} [size='md']
+ * @param {boolean} [fullWidth]
+ * @param {'button'|'submit'|'reset'} [type='button']
  */
 export default function Button({
   variant = 'primary',
+  size = 'md',
+  fullWidth = false,
   type = 'button',
   className = '',
   children,
@@ -18,7 +20,13 @@ export default function Button({
   return (
     <button
       type={type}
-      className={`${styles.btn} ${styles[variant]} ${className}`}
+      className={[
+        styles.btn,
+        styles[variant],
+        styles[size],
+        fullWidth ? styles.fullWidth : '',
+        className,
+      ].filter(Boolean).join(' ')}
       {...rest}
     >
       {children}

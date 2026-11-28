@@ -1,3 +1,5 @@
+/* Task tab — readable dark editorial layout inside the mission window. */
+
 .taskTab {
   display: flex;
   flex-direction: column;
@@ -13,87 +15,142 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-2);
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
+  font-family: var(--font-body);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-text-secondary);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
 }
 
 .xpBadge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 5px;
   background-color: var(--color-gold-muted);
-  color: var(--color-gold);
-  border: 1px solid rgba(201, 168, 76, 0.45);
-  border-radius: var(--radius-xs);
-  padding: 2px var(--space-2);
+  color: var(--color-gold-text);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .xpIcon {
-  color: var(--color-gold);
+  color: var(--color-gold-text);
 }
 
 .missionTitle {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-h2);
   color: var(--color-text-primary);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-h2);
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin: 0;
 }
 
 .bossIcon {
-  color: var(--color-secondary-red);
+  color: var(--color-accent);
+  flex-shrink: 0;
 }
 
 .bossBanner {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background-color: var(--color-deep-red);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-xs);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-md);
   font-size: var(--text-xs);
   color: var(--color-text-primary);
+  line-height: var(--leading-normal);
+}
+
+.bossBanner svg {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.stageProgress {
+  margin: var(--space-3) 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-wash);
+}
+
+.stageProgressLabel {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.stageTrack {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.stageTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width var(--transition-normal);
 }
 
 .goalCard {
+  position: relative;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-dark-burgundy);
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius-xs);
-  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-6);
+  overflow: hidden;
+}
+
+.goalCard::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--color-accent);
 }
 
 .goalLabel {
-  font-size: var(--text-xs);
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-text-secondary);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-muted);
   font-weight: var(--weight-semibold);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .goalText {
   font-family: var(--font-body);
-  font-size: var(--text-base);
+  font-size: 15px;
   color: var(--color-text-primary);
   line-height: var(--leading-normal);
   font-weight: var(--weight-medium);
+  margin: 0;
 }
 
 .instructionsContainer {
@@ -102,11 +159,16 @@
 
 .instructionHeading {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-primary);
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
   margin-bottom: var(--space-2);
+}
+
+.instructionHeading:first-child {
+  margin-top: 0;
 }
 
 .instructionParagraph {
@@ -114,23 +176,23 @@
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
-  margin-bottom: var(--space-3);
+  margin: 0 0 var(--space-3);
 }
 
 .instructionParagraph code {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-dark-burgundy);
-  border-radius: var(--radius-xs);
-  padding: 2px 6px;
+  font-size: 12px;
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 1px 6px;
   color: var(--color-text-primary);
 }
 
 .footerRow {
   margin-top: var(--space-6);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-dark-burgundy);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .mascotWrap {
@@ -146,17 +208,28 @@
 .progressText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .progressLabel {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .progressSubtext {
   font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   line-height: var(--leading-normal);
+}
+
+@media (max-width: 880px) {
+  .taskTab {
+    padding: var(--space-5);
+  }
+
+  .missionTitle {
+    font-size: var(--text-xl);
+  }
 }

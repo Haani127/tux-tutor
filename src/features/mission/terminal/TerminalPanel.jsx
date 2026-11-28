@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useXterm } from './useXterm';
 import TerminalToolbar from './TerminalToolbar';
+import { findTerminalErrorTip, shouldShowTerminalTip } from './errorTipRules';
 import styles from './TerminalPanel.module.css';
 
 /**
@@ -17,6 +18,31 @@ export default function TerminalPanel({
 }) {
   const { containerRef, termRef } = useXterm();
   const detachRef = useRef(null);
+  const outputTailRef = useRef('');
+  const lastShownRef = useRef(new Map());
+  const [tip, setTip] = useState(null);
+  const [tipsEnabled] = useState(() => {
+    try { return localStorage.getItem('tux_terminal_tips_enabled') !== 'false'; }
+    catch { return true; }
+  });
+  const subscribeOutput = vm.subscribeOutput;
+
+  useEffect(() => {
+    if (!tipsEnabled || !subscribeOutput) return undefined;
+    return subscribeOutput((chunk) => {
+      outputTailRef.current = `${outputTailRef.current}${chunk}`.slice(-2400);
+      const match = findTerminalErrorTip(outputTailRef.current);
+      if (!match || !shouldShowTerminalTip(lastShownRef.current.get(match.id))) return;
+      lastShownRef.current.set(match.id, Date.now());
+      setTip(match);
+    });
+  }, [tipsEnabled, subscribeOutput]);
+
+  useEffect(() => {
+    if (!tip) return undefined;
+    const timer = window.setTimeout(() => setTip(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [tip]);
 
   // Bind xterm to CheerpX custom console input/output
   useEffect(() => {
@@ -61,6 +87,13 @@ export default function TerminalPanel({
         tabIndex={0}
         aria-label="Interactive Linux Shell. Press Escape then Tab to exit terminal focus."
       />
+
+      {tip && (
+        <div className={styles.terminalTip} role="status" aria-live="polite">
+          <strong>Tux tip</strong>
+          <span>{tip.message}</span>
+        </div>
+      )}
 
       <footer className={styles.terminalFooter}>
         <span className={styles.kbNotice}>

@@ -5,6 +5,7 @@ const GitHubStrategy = require('passport-github2').Strategy;
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const prisma = require('../../db');
 const { recordSignupSuccess, logger } = require('../utils/logger');
+const { createUserWithUniqueUsername } = require('../utils/username');
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || 'dummy_github_client_id';
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || 'dummy_github_client_secret';
@@ -72,25 +73,21 @@ passport.use(
 
         // 2. Create new user account automatically using GitHub profile data
         const rawUsername = (profile.username || normalizedEmail.split('@')[0] || `tux_${githubId}`).replace(/[^a-zA-Z0-9_]/g, '_');
-        let username = rawUsername;
-        let suffix = 1;
-        while (await prisma.user.findUnique({ where: { username } })) {
-          username = `${rawUsername}_${suffix}`;
-          suffix += 1;
-        }
 
-        user = await prisma.user.create({
-          data: {
-            username,
-            email: normalizedEmail,
-            displayName: githubDisplayName,
-            githubId,
-            password: null,
-            xp: 0,
-            level: 1,
-            streak: 0,
-          },
-        });
+        user = await createUserWithUniqueUsername(rawUsername, (username) =>
+          prisma.user.create({
+            data: {
+              username,
+              email: normalizedEmail,
+              displayName: githubDisplayName,
+              githubId,
+              password: null,
+              xp: 0,
+              level: 1,
+              streak: 0,
+            },
+          })
+        );
 
         recordSignupSuccess({
           email: user.email,
@@ -168,25 +165,21 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'dummy_google_client_id') {
           const rawUsername = (profile.displayName || normalizedEmail.split('@')[0] || `google_${googleId}`)
             .toLowerCase()
             .replace(/[^a-zA-Z0-9_]/g, '_');
-          let username = rawUsername;
-          let suffix = 1;
-          while (await prisma.user.findUnique({ where: { username } })) {
-            username = `${rawUsername}_${suffix}`;
-            suffix += 1;
-          }
 
-          user = await prisma.user.create({
-            data: {
-              username,
-              email: normalizedEmail,
-              displayName: googleDisplayName,
-              googleId,
-              password: null,
-              xp: 0,
-              level: 1,
-              streak: 0,
-            },
-          });
+          user = await createUserWithUniqueUsername(rawUsername, (username) =>
+            prisma.user.create({
+              data: {
+                username,
+                email: normalizedEmail,
+                displayName: googleDisplayName,
+                googleId,
+                password: null,
+                xp: 0,
+                level: 1,
+                streak: 0,
+              },
+            })
+          );
 
           recordSignupSuccess({
             email: user.email,

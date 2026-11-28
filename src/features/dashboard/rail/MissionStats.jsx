@@ -1,5 +1,6 @@
 // Icons: lucide-react only — do not mix libraries
 import { CheckCircle } from 'lucide-react';
+import CountUp from '../../../components/reactbits/CountUp';
 import { useUserProgress } from '../../../context/userProgressStore';
 import styles from './MissionStats.module.css';
 
@@ -21,18 +22,18 @@ export default function MissionStats({ stats }) {
         <div className={styles.item}>
           <div className={styles.valueRow}>
             <CheckCircle size={15} strokeWidth={2} className={styles.doneIcon} aria-hidden="true" />
-            <span className={styles.value}>{missionsCompleted}</span>
+            <CountUp to={missionsCompleted} className={styles.value} />
           </div>
           <span className={styles.label}>Missions done</span>
         </div>
         <div className={styles.divider} aria-hidden="true" />
         <div className={styles.item}>
-          <span className={styles.value}>{missionsTotal}</span>
+          <CountUp to={missionsTotal} className={styles.value} />
           <span className={styles.label}>Total missions</span>
         </div>
         <div className={styles.divider} aria-hidden="true" />
         <div className={styles.item}>
-          <span className={styles.value}>{totalXp.toLocaleString()}</span>
+          <CountUp to={totalXp} separator="," className={styles.value} />
           <span className={styles.label}>Total XP</span>
         </div>
       </div>

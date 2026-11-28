@@ -10,6 +10,10 @@ echo.
 set "ROOT_DIR=%~dp0"
 cd /d "%ROOT_DIR%"
 
+:: Reclaim Vite's configured port so it never silently falls through to 5174.
+echo Checking port 5173...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$listenerIds = @(Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique); foreach ($processId in $listenerIds) { Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue }; if ($listenerIds.Count -gt 0) { Write-Host 'Stopped the process holding port 5173.'; Start-Sleep -Seconds 1 }"
+
 :: 1. Launch Frontend
 if exist "tux-tutor\package.json" (
     echo Starting Frontend Client Vite...

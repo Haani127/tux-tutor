@@ -1,3 +1,5 @@
+/* Daily streak — a large quiet numeral with a small gold flame. */
+
 .section {
   display: flex;
   flex-direction: column;
@@ -7,28 +9,28 @@
 .overline {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-semibold);
 }
 
 .flameGlow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
   background-color: var(--color-gold-muted);
-  box-shadow: 0 0 10px var(--color-gold-glow);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
 }
 
 .flameIcon {
-  filter: drop-shadow(0 0 4px var(--color-gold-glow));
+  flex-shrink: 0;
 }
 
 .row {
@@ -40,24 +42,23 @@
 .numeral {
   display: flex;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
 .count {
-  font-size: 3.5rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-h2);
+  color: var(--color-text-primary);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .unit {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
 }
 
 .tuxSlot {
@@ -65,14 +66,34 @@
 }
 
 .best {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
   margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.freezeCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  background-color: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  margin: 0;
+  align-self: flex-start;
+  font-weight: var(--weight-semibold);
+}
+
+.freezeIcon {
+  color: var(--color-accent);
 }
 
 .nudge {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   margin: 0;
-  font-style: italic;
+  line-height: var(--leading-normal);
 }

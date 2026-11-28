@@ -17,8 +17,7 @@ import {
   isMissionCompletedInWorlds,
   mergeDefined,
 } from '../utils/progressState';
-
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
+import { API_BASE } from '../utils/api';
 
 /**
  * UserProgressProvider — single global source of truth for user XP, level,
@@ -215,7 +214,7 @@ export function UserProgressProvider({
     const level = dashboardData?.user?.level ?? currentUser?.level ?? 1;
     const xp = dashboardData?.user?.xp ?? currentUser?.xp ?? 0;
     const resolvedLevel = Math.max(1, Number(level) || calculateLevelFromXp(xp));
-    const xpToNext = dashboardData?.user?.xpToNext ?? calculateXpToNext(resolvedLevel);
+    const xpToNext = dashboardData?.user?.xpToNext ?? calculateXpToNext(xp);
     const streak = dashboardData?.streak?.current ?? currentUser?.streak ?? 0;
 
     return {
@@ -228,13 +227,16 @@ export function UserProgressProvider({
   }, [currentUser, dashboardData]);
 
   const unifiedStreak = useMemo(
-    () =>
-      dashboardData?.streak ?? {
-        current: currentUser?.streak ?? 0,
-        best: currentUser?.streak ?? 0,
-        activeToday: (currentUser?.streak ?? 0) > 0,
-      },
-    [currentUser?.streak, dashboardData?.streak]
+    () => {
+      const dashboardStreak = dashboardData?.streak;
+      return {
+        current: dashboardStreak?.current ?? currentUser?.streak ?? 0,
+        best: dashboardStreak?.best ?? currentUser?.streak ?? 0,
+        activeToday: dashboardStreak?.activeToday ?? (currentUser?.streak ?? 0) > 0,
+        freezes: dashboardStreak?.freezes ?? currentUser?.streakFreezes ?? 0,
+      };
+    },
+    [currentUser?.streak, currentUser?.streakFreezes, dashboardData?.streak]
   );
 
   const unifiedStats = useMemo(
@@ -247,6 +249,22 @@ export function UserProgressProvider({
     [dashboardData?.stats, unifiedUser.xp]
   );
 
+  const completedIds = useMemo(() => {
+    const set = new Set();
+    const worlds = dashboardData?.worlds ?? [];
+    for (const w of worlds) {
+      if (Array.isArray(w.missions)) {
+        for (const m of w.missions) {
+          if (m.status === 'completed') set.add(Number(m.id));
+        }
+      }
+      if (w.boss && w.boss.status === 'completed') {
+        set.add(Number(w.boss.id));
+      }
+    }
+    return set;
+  }, [dashboardData?.worlds]);
+
   const value = useMemo(
     () => ({
       data: dashboardData,
@@ -254,8 +272,11 @@ export function UserProgressProvider({
       streak: unifiedStreak,
       stats: unifiedStats,
       worlds: dashboardData?.worlds ?? [],
+      completedIds,
+      dailyMission: dashboardData?.dailyMission ?? null,
       todaysMission: dashboardData?.todaysMission ?? null,
       leaderboard: dashboardData?.leaderboard ?? [],
+      leaderboardRank: dashboardData?.leaderboardRank ?? null,
       nextWorld: dashboardData?.nextWorld ?? null,
       loading,
       error,
@@ -269,6 +290,7 @@ export function UserProgressProvider({
       unifiedUser,
       unifiedStreak,
       unifiedStats,
+      completedIds,
       loading,
       error,
       refreshUserProgress,

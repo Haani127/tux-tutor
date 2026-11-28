@@ -14,8 +14,9 @@ import {
 } from "lucide-react"
 import TuxModel from "../TuxModel"
 import { setStoredToken } from "../../utils/auth"
+import { API_BASE } from "../../utils/api"
 
-const API_BASE_URL = "http://localhost:5000/api/auth"
+const API_BASE_URL = `${API_BASE}/api/auth`
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const PASSWORD_RULES = [
@@ -147,9 +148,9 @@ function SixBoxOTP({ value = "", onChange, onComplete, disabled }) {
     )
 }
 
-export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNotice = "" }) {
+export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNotice = "", initialMode = "login" }) {
     // Mode: 'login' | 'signup' | 'otp'
-    const [mode, setMode] = useState("login")
+    const [mode, setMode] = useState(initialMode === "signup" ? "signup" : "login")
 
     // Form fields
     const [email, setEmail] = useState(initialEmail)
@@ -192,11 +193,11 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
     if (password.length > 0) {
         if (password.length < 8) {
             strengthLabel = "Too short"
-            strengthColor = "#DC2626"
+            strengthColor = "var(--color-accent)"
             barWidthPercent = Math.min(85, Math.round((password.length / 8) * 100))
         } else {
             strengthLabel = "Valid"
-            strengthColor = "#15803D"
+            strengthColor = "var(--color-success)"
             barWidthPercent = 100
         }
     }
@@ -216,14 +217,19 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
         return `${mins}:${secs.toString().padStart(2, "0")}`
     }
 
-    // Process OAuth return parameters (from real Google OAuth callback redirect)
+    // Process OAuth return parameters (from real Google OAuth callback redirect).
+    // The server returns the JWT in the URL *fragment* (#...) so it never reaches
+    // server logs; keep the legacy query-string path as a fallback.
     useEffect(() => {
         try {
-            const params = new URLSearchParams(window.location.search)
-            const token = params.get("auth_token") || params.get("token")
-            const authError = params.get("auth_error") || params.get("error")
-            const isNewGoogle = params.get("is_new") === "true"
-            const googleNameParam = params.get("google_name")?.trim() || null
+            const hashParams = new URLSearchParams(
+                window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+            )
+            const queryParams = new URLSearchParams(window.location.search)
+            const token = hashParams.get('auth_token') || queryParams.get('auth_token') || queryParams.get('token')
+            const authError = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error')
+            const isNewGoogle = hashParams.get('is_new') === 'true' || queryParams.get('is_new') === 'true'
+            const googleNameParam = hashParams.get('google_name')?.trim() || queryParams.get('google_name')?.trim() || null
 
             if (token) {
                 setIsSuccess(true)
@@ -234,7 +240,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     .then((res) => res.json())
                     .then((data) => {
                         if (data.user) {
-                            window.history.replaceState({}, document.title, window.location.pathname)
+                            window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
                             const resolvedGoogleName =
                                 googleNameParam || data.user.displayName || data.user.name || null
                             onAuthSuccess({
@@ -252,7 +258,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     })
             } else if (authError) {
                 setError(decodeURIComponent(authError))
-                window.history.replaceState({}, document.title, window.location.pathname)
+                window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
             }
         } catch {
             // ignore
@@ -642,10 +648,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                     aria-hidden="true"
                                 />
                                 <div>
-                                    <strong style={{ fontSize: '15px', color: '#1D1D1F', display: 'block' }}>
+                                    <strong style={{ fontSize: '15px', color: 'var(--color-text-primary)', display: 'block' }}>
                                         Interactive terminal sandbox
                                     </strong>
-                                    <span style={{ fontSize: '14px', color: '#6E6E73', lineHeight: '1.55' }}>
+                                    <span style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.55' }}>
                                         A real Linux environment running directly in your browser. No installation, no setup — just open and start typing.
                                     </span>
                                 </div>
@@ -659,10 +665,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                     aria-hidden="true"
                                 />
                                 <div>
-                                    <strong style={{ fontSize: '15px', color: '#1D1D1F', display: 'block' }}>
+                                    <strong style={{ fontSize: '15px', color: 'var(--color-text-primary)', display: 'block' }}>
                                         Learning paths from beginner to advanced
                                     </strong>
-                                    <span style={{ fontSize: '14px', color: '#6E6E73', lineHeight: '1.55' }}>
+                                    <span style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.55' }}>
                                         Clear progressions covering core commands, shell scripting, networking, and package management.
                                     </span>
                                 </div>
@@ -676,10 +682,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                     aria-hidden="true"
                                 />
                                 <div>
-                                    <strong style={{ fontSize: '15px', color: '#1D1D1F', display: 'block' }}>
+                                    <strong style={{ fontSize: '15px', color: 'var(--color-text-primary)', display: 'block' }}>
                                         Project-based assessments
                                     </strong>
-                                    <span style={{ fontSize: '14px', color: '#6E6E73', lineHeight: '1.55' }}>
+                                    <span style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.55' }}>
                                         Solve real-world outages, configure servers, and build automated test suites to prove your skills.
                                     </span>
                                 </div>
@@ -876,7 +882,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 </>
                                             ) : loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="#FFFFFF" />
+                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
                                                     <span>Signing in...</span>
                                                 </>
                                             ) : isSuccess ? (
@@ -903,7 +909,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {isGoogleLoading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="#6E6E73" />
+                                                    <CrimsonSpinner size={16} color="var(--color-text-secondary)" />
                                                     <span>Connecting to Google...</span>
                                                 </>
                                             ) : (
@@ -979,7 +985,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                     )}
 
                                     {emailExistsState === "EXISTS" && (
-                                        <p style={{ fontSize: '12.5px', color: '#6E6E73', margin: '-6px 0 10px 2px', lineHeight: '1.5' }}>
+                                        <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: '-6px 0 10px 2px', lineHeight: '1.5' }}>
                                             This email is already registered.{" "}
                                             <button
                                                 type="button"
@@ -989,7 +995,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     setPassword("")
                                                     setError("")
                                                 }}
-                                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#dc2626', fontSize: '12.5px', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '2px' }}
+                                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--color-accent)', fontSize: '12.5px', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '2px' }}
                                             >
                                                 Sign in instead?
                                             </button>
@@ -1046,7 +1052,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 />
                                                 {isCheckingEmail && (
                                                     <div className="apple-input-addon">
-                                                        <CrimsonSpinner size={14} color="#6E6E73" />
+                                                        <CrimsonSpinner size={14} color="var(--color-text-secondary)" />
                                                     </div>
                                                 )}
                                             </div>
@@ -1153,7 +1159,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             {!showPasswordField ? (
                                                 isCheckingEmail ? (
                                                     <>
-                                                        <CrimsonSpinner size={16} color="#FFFFFF" />
+                                                        <CrimsonSpinner size={16} color="var(--color-on-accent)" />
                                                         <span>Checking email...</span>
                                                     </>
                                                 ) : (
@@ -1164,7 +1170,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 )
                                             ) : loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="#FFFFFF" />
+                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
                                                     <span>Creating account...</span>
                                                 </>
                                             ) : (
@@ -1189,7 +1195,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {isGoogleLoading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="#6E6E73" />
+                                                    <CrimsonSpinner size={16} color="var(--color-text-secondary)" />
                                                     <span>Connecting to Google...</span>
                                                 </>
                                             ) : (
@@ -1229,7 +1235,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         <h2 className="apple-card-title">Verify your email</h2>
                                         <p className="apple-body" style={{ margin: "4px 0 0 0" }}>
                                             We sent a 6-digit verification code to{" "}
-                                            <strong style={{ color: "#1D1D1F", fontWeight: 600 }}>{email}</strong>.
+                                            <strong style={{ color: "var(--color-text-primary)", fontWeight: 600 }}>{email}</strong>.
                                         </p>
                                     </div>
 
@@ -1307,7 +1313,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="#FFFFFF" />
+                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
                                                     <span>Verifying...</span>
                                                 </>
                                             ) : isSuccess ? (
@@ -1349,8 +1355,8 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     width: 100%;
                     display: flex;
                     flex-direction: column;
-                    background-color: var(--color-bg-base); /* #FBFBFD */
-                    color: var(--color-text-primary);        /* #1D1D1F */
+                    background-color: var(--color-bg-base);
+                    color: var(--color-text-primary);
                     font-family: var(--font-body);
                     overflow: hidden; /* No scrolling on desktop */
                 }
@@ -1361,11 +1367,11 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     position: sticky;
                     top: 0;
                     z-index: 50;
-                    background-color: rgba(251, 251, 253, 0.82);
-                    backdrop-filter: blur(20px);
-                    -webkit-backdrop-filter: blur(20px);
-                    border-bottom: 0.5px solid var(--color-border-subtle); /* #D2D2D7 */
-                    padding: 12px 48px;
+                    background-color: var(--glass-bg);
+                    backdrop-filter: var(--glass-blur);
+                    -webkit-backdrop-filter: var(--glass-blur);
+                    border-bottom: 1px solid var(--color-border-subtle);
+                    padding: var(--space-3) var(--space-12);
                 }
 
                 .apple-header-inner {
@@ -1392,10 +1398,11 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
                 .apple-brand-name {
                     font-family: var(--font-display);
-                    font-size: 16px;
-                    font-weight: 700;
-                    letter-spacing: -0.01em;
-                    color: var(--color-text-primary); /* #1D1D1F */
+                    font-size: 15px;
+                    font-weight: var(--weight-semibold);
+                    letter-spacing: var(--tracking-snug);
+                    color: var(--color-text-primary);
+                    white-space: nowrap;
                 }
 
                 /* Main Split Layout — 50/50 Equal Halves */
@@ -1414,19 +1421,19 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-brand-panel {
                     flex: 0 0 50%;
                     max-width: 50%;
-                    padding: 20px 40px;
+                    padding: var(--space-5) var(--space-10);
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
                     align-items: center;
-                    border-right: 0.5px solid var(--color-border-subtle);
+                    border-right: 1px solid var(--color-border-subtle);
                     overflow: hidden;
                 }
 
                 .apple-brand-content {
                     display: flex;
                     flex-direction: column;
-                    gap: 14px;
+                    gap: var(--space-3);
                     max-width: 560px;
                     width: 100%;
                 }
@@ -1442,7 +1449,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     font-family: var(--font-display) !important;
                     font-size: clamp(26px, 2.7vw, 38px) !important;
                     line-height: 1.15 !important;
-                    letter-spacing: -0.025em !important;
+                    letter-spacing: var(--tracking-display) !important;
                     margin: 0 !important;
                     white-space: nowrap !important;
                 }
@@ -1455,22 +1462,22 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .headline-accent {
-                    color: #DC2626 !important; /* Crimson Red */
-                    font-weight: 700 !important;
+                    color: var(--color-accent) !important; /* Crimson Red */
+                    font-weight: var(--weight-semibold) !important;
                 }
 
                 .headline-rest {
-                    color: var(--color-text-primary) !important; /* #1D1D1F */
-                    font-weight: 700 !important; /* Crisp bold matching design */
+                    color: var(--color-text-primary) !important;
+                    font-weight: var(--weight-semibold) !important; /* Crisp bold matching design */
                 }
 
                 .apple-body-lead {
                     font-family: var(--font-body);
-                    font-size: 15.5px;
+                    font-size: 15px;
                     font-weight: 400;
                     line-height: 1.5;
                     letter-spacing: 0;
-                    color: var(--color-text-secondary); /* #6E6E73 */
+                    color: var(--color-text-secondary);
                     margin: 2px 0 0 0;
                 }
 
@@ -1484,27 +1491,27 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .apple-feature-icon {
-                    color: #DC2626;
+                    color: var(--color-accent);
                     flex-shrink: 0;
                     margin-top: 2px;
                 }
 
                 /* Terminal Preview Card */
                 .apple-terminal-card {
-                    background-color: #161617; /* High-contrast dark window inside light page */
-                    border: 0.5px solid var(--color-border-subtle);
-                    border-radius: 12px;
+                    background-color: #1D1D1F;
+                    border: 1px solid rgba(255, 255, 255, 0.10);
+                    border-radius: var(--radius-lg);
                     overflow: hidden;
-                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+                    box-shadow: var(--shadow-md);
                     margin-top: 6px;
                 }
 
                 .apple-terminal-titlebar {
-                    background-color: #1F1F21;
-                    padding: 8px 14px;
+                    background-color: #2C2C2E;
+                    padding: var(--space-2) var(--space-3);
                     display: flex;
                     align-items: center;
-                    border-bottom: 0.5px solid #2C2C2E;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
                 }
 
                 .apple-terminal-dots {
@@ -1527,7 +1534,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     margin-left: auto;
                     font-family: var(--font-mono);
                     font-size: 11px;
-                    color: #8E8E93;
+                    color: var(--color-text-muted);
                 }
 
                 .apple-terminal-code {
@@ -1536,16 +1543,16 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     font-family: var(--font-mono); /* Strictly for terminal code blocks */
                     font-size: 12.5px;
                     line-height: 1.55;
-                    color: #F5F5F7;
+                    color: var(--color-text-inverse);
                     background: transparent;
                     white-space: pre;
                     overflow-x: auto;
                 }
 
                 .t-prompt {
-                    color: var(--color-accent); /* #DC2626 */
+                    color: var(--color-accent-on-dark);
                     margin-right: 6px;
-                    font-weight: 600;
+                    font-weight: var(--weight-semibold);
                 }
 
                 .t-success { color: #34C759; }
@@ -1555,7 +1562,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     display: inline-block;
                     width: 7px;
                     height: 13px;
-                    background-color: var(--color-accent);
+                    background-color: var(--color-accent-on-dark);
                     vertical-align: middle;
                     animation: apple-blink 1s infinite;
                 }
@@ -1573,7 +1580,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-auth-panel {
                     flex: 0 0 50%;
                     max-width: 50%;
-                    padding: 24px 48px;
+                    padding: var(--space-6) var(--space-12);
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -1586,15 +1593,15 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .apple-auth-card {
-                    background-color: var(--color-bg-surface); /* #FFFFFF */
-                    border: 0.5px solid var(--color-border-subtle); /* #D2D2D7 */
-                    border-radius: 20px;
-                    padding: 34px 38px;
-                    box-shadow: 0 6px 30px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+                    background-color: var(--color-bg-surface);
+                    border: 1px solid var(--color-border-subtle);
+                    border-radius: var(--radius-xl);
+                    padding: var(--space-8) var(--space-10);
+                    box-shadow: var(--shadow-md);
                 }
 
                 .apple-card-header {
-                    margin-bottom: 16px;
+                    margin-bottom: var(--space-4);
                     display: flex;
                     flex-direction: column;
                     gap: 4px;
@@ -1603,16 +1610,16 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-card-title {
                     font-family: var(--font-display);
                     font-size: 26px;
-                    font-weight: 700;
-                    letter-spacing: -0.018em;
+                    font-weight: var(--weight-semibold);
+                    letter-spacing: var(--tracking-h2);
                     line-height: 1.2;
-                    color: var(--color-text-primary); /* #1D1D1F */
+                    color: var(--color-text-primary);
                     margin: 0;
                 }
 
                 button.apple-link,
                 .apple-link {
-                    color: #DC2626 !important;
+                    color: var(--color-accent) !important;
                     text-decoration: none !important;
                     font-family: var(--font-body) !important;
                     background: transparent !important;
@@ -1624,7 +1631,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     align-items: center !important;
                     gap: 4px !important;
                     vertical-align: baseline !important;
-                    font-weight: 500 !important;
+                    font-weight: 400 !important;
                     transition: opacity 0.2s var(--ease-apple) !important;
                 }
 
@@ -1637,7 +1644,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-form-body {
                     display: flex;
                     flex-direction: column;
-                    gap: 14px;
+                    gap: var(--space-3);
                 }
 
                 .apple-form-field {
@@ -1654,9 +1661,9 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
                 .apple-label {
                     font-family: var(--font-body);
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: var(--color-text-primary); /* #1D1D1F */
+                    font-size: var(--text-sm);
+                    font-weight: var(--weight-semibold);
+                    color: var(--color-text-primary);
                     text-transform: none;
                 }
 
@@ -1673,28 +1680,28 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
                 .apple-input {
                     width: 100%;
-                    height: 48px;
-                    background-color: #FFFFFF;
-                    border: 1px solid var(--color-border-subtle); /* #D2D2D7 */
-                    border-radius: 12px;
-                    padding: 0 16px;
+                    height: 44px;
+                    background-color: var(--color-bg-surface);
+                    border: 1px solid var(--color-border-strong);
+                    border-radius: var(--radius-input);
+                    padding: 0 var(--space-4);
                     font-family: var(--font-body);
-                    font-size: 15.5px;
-                    font-weight: 400;
-                    color: var(--color-text-primary); /* #1D1D1F */
+                    font-size: 15px;
+                    font-weight: var(--weight-regular);
+                    color: var(--color-text-primary);
                     outline: none;
-                    transition: border-color 0.2s var(--ease-apple), box-shadow 0.2s var(--ease-apple);
+                    transition: border-color var(--duration-fast) var(--ease-apple), box-shadow var(--duration-fast) var(--ease-apple);
                 }
 
                 .apple-input::placeholder {
-                    color: var(--color-text-secondary); /* #6E6E73 */
-                    opacity: 0.7;
+                    color: var(--color-text-muted);
+                    opacity: 1;
                     font-size: 14px;
                 }
 
                 .apple-input:focus {
-                    border-color: var(--color-accent); /* #DC2626 */
-                    box-shadow: 0 0 0 3px var(--color-accent-glow);
+                    border-color: var(--color-border-focus);
+                    box-shadow: var(--shadow-focus);
                 }
 
                 .apple-input.has-toggle {
@@ -1713,7 +1720,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     background: transparent;
                     border: none;
                     cursor: pointer;
-                    color: var(--color-text-secondary); /* #6E6E73 */
+                    color: var(--color-text-secondary);
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -1750,26 +1757,26 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-strength-track {
                     width: 100%;
                     height: 4px;
-                    background-color: #E5E5EA;
-                    border-radius: 3px;
+                    background-color: var(--color-track);
+                    border-radius: var(--radius-pill);
                     overflow: hidden;
                 }
 
                 .apple-strength-fill {
                     height: 100%;
-                    border-radius: 3px;
-                    transition: width 300ms var(--ease-apple), background-color 300ms var(--ease-apple);
+                    border-radius: var(--radius-pill);
+                    transition: width var(--duration-normal) var(--ease-apple), background-color var(--duration-normal) var(--ease-apple);
                 }
 
                 .apple-rules-checklist {
                     display: grid;
                     grid-template-columns: 1fr 1fr;
-                    gap: 3px 10px;
-                    margin-top: 4px;
-                    padding: 6px 10px;
-                    background-color: var(--color-bg-elevated); /* #F5F5F7 */
-                    border: 0.5px solid var(--color-border-subtle);
-                    border-radius: 10px;
+                    gap: 3px var(--space-3);
+                    margin-top: var(--space-1);
+                    padding: var(--space-1) var(--space-3);
+                    background-color: var(--color-bg-elevated);
+                    border: 1px solid var(--color-border-subtle);
+                    border-radius: var(--radius-md);
                 }
 
                 .apple-rule-row {
@@ -1783,7 +1790,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .apple-rule-row.is-unmet {
-                    color: #8E8E93;
+                    color: var(--color-text-muted);
                 }
 
                 .apple-rule-icon {
@@ -1791,64 +1798,75 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     align-items: center;
                     justify-content: center;
                     font-size: 11px;
-                    font-weight: 700;
+                    font-weight: var(--weight-semibold);
                 }
 
                 .apple-rule-row.is-met .apple-rule-icon {
-                    color: var(--color-accent); /* #DC2626 */
+                    color: var(--color-accent);
                 }
 
                 /* Eyebrows — ALL uppercase, bold, Crimson Red */
                 .apple-eyebrow {
-                    font-family: var(--font-display) !important;
-                    font-size: 13px !important;
-                    font-weight: 700 !important;
-                    letter-spacing: 0.08em !important;
+                    font-family: var(--font-body) !important;
+                    font-size: 11px !important;
+                    font-weight: var(--weight-semibold) !important;
+                    letter-spacing: var(--tracking-eyebrow) !important;
                     text-transform: uppercase !important;
-                    color: #DC2626 !important;
+                    color: var(--color-accent) !important;
                     display: inline-block !important;
                 }
 
                 .apple-header-badge .apple-eyebrow {
-                    color: #DC2626 !important;
+                    color: var(--color-accent) !important;
                 }
 
                 /* Primary Buttons — Solid Crimson Red pill */
                 button.apple-btn-primary,
                 .apple-btn-primary {
-                    background-color: #DC2626 !important;
-                    color: #FFFFFF !important;
-                    border: none !important;
-                    border-radius: 9999px !important;
+                    background-color: var(--color-accent) !important;
+                    color: var(--color-on-accent) !important;
+                    border: 1px solid transparent !important;
+                    border-radius: var(--radius-pill) !important;
                     height: 48px !important;
-                    padding: 0 24px !important;
+                    padding: 0 var(--space-6) !important;
                     font-family: var(--font-body) !important;
-                    font-size: 16px !important;
-                    font-weight: 600 !important;
+                    font-size: var(--text-base) !important;
+                    font-weight: var(--weight-semibold) !important;
+                    letter-spacing: var(--tracking-snug) !important;
                     cursor: pointer !important;
                     display: inline-flex !important;
                     align-items: center !important;
                     justify-content: center !important;
-                    gap: 8px !important;
+                    gap: var(--space-2) !important;
                     text-decoration: none !important;
                     box-sizing: border-box !important;
-                    transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.1s ease !important;
+                    transition:
+                        background-color var(--duration-fast) var(--ease-apple),
+                        box-shadow var(--duration-fast) var(--ease-apple),
+                        transform var(--duration-fast) var(--ease-apple) !important;
                 }
 
                 button.apple-btn-primary:hover:not(:disabled),
                 .apple-btn-primary:hover:not(:disabled) {
-                    background-color: #B91C1C !important;
+                    background-color: var(--color-accent-hover) !important;
+                    transform: scale(1.01);
                 }
 
                 button.apple-btn-primary:active:not(:disabled),
                 .apple-btn-primary:active:not(:disabled) {
-                    background-color: #991B1B !important;
-                    transform: scale(0.99) !important;
+                    background-color: var(--color-accent-active) !important;
+                    transform: scale(0.99);
+                }
+
+                button.apple-btn-primary:focus-visible,
+                .apple-btn-primary:focus-visible {
+                    outline: none !important;
+                    box-shadow: var(--shadow-focus) !important;
                 }
 
                 button.apple-btn-primary:disabled,
                 .apple-btn-primary:disabled {
-                    opacity: 0.65 !important;
+                    opacity: 0.5 !important;
                     cursor: not-allowed !important;
                 }
 
@@ -1871,52 +1889,56 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-auth-divider-line {
                     flex: 1;
                     height: 1px;
-                    background-color: var(--color-border-subtle, #D2D2D7);
+                    background-color: var(--color-border-subtle);
                     opacity: 0.8;
                 }
 
                 .apple-auth-divider-text {
-                    font-size: 11.5px;
-                    font-weight: 600;
-                    color: var(--color-text-secondary, #6E6E73);
-                    letter-spacing: 0.08em;
+                    font-size: 11px;
+                    font-weight: var(--weight-semibold);
+                    color: var(--color-text-muted);
+                    letter-spacing: var(--tracking-eyebrow);
                     text-transform: uppercase;
                 }
 
                 /* Google OAuth Button */
                 button.apple-btn-google,
                 .apple-btn-google {
-                    background-color: #FFFFFF !important;
-                    color: var(--color-text-primary, #1D1D1F) !important;
-                    border: 1px solid var(--color-border-subtle, #D2D2D7) !important;
-                    border-radius: 9999px !important;
+                    background-color: var(--color-bg-surface) !important;
+                    color: var(--color-text-primary) !important;
+                    border: 1px solid var(--color-border-strong) !important;
+                    border-radius: var(--radius-pill) !important;
                     height: 48px !important;
-                    padding: 0 24px !important;
+                    padding: 0 var(--space-6) !important;
                     font-family: var(--font-body) !important;
-                    font-size: 15.5px !important;
-                    font-weight: 500 !important;
+                    font-size: 15px !important;
+                    font-weight: var(--weight-medium) !important;
+                    letter-spacing: var(--tracking-snug) !important;
                     cursor: pointer !important;
                     display: inline-flex !important;
                     align-items: center !important;
                     justify-content: center !important;
-                    gap: 10px !important;
+                    gap: var(--space-2) !important;
                     text-decoration: none !important;
                     box-sizing: border-box !important;
                     width: 100% !important;
-                    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
-                    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+                    transition:
+                        background-color var(--duration-fast) var(--ease-apple),
+                        border-color var(--duration-fast) var(--ease-apple),
+                        box-shadow var(--duration-fast) var(--ease-apple) !important;
+                    box-shadow: var(--shadow-xs) !important;
                 }
 
                 button.apple-btn-google:hover:not(:disabled),
                 .apple-btn-google:hover:not(:disabled) {
-                    background-color: var(--color-bg-elevated, #F5F5F7) !important;
-                    border-color: #BCBCC0 !important;
-                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+                    background-color: var(--color-bg-elevated) !important;
+                    border-color: var(--color-border-hover) !important;
+                    box-shadow: var(--shadow-sm) !important;
                 }
 
                 button.apple-btn-google:active:not(:disabled),
                 .apple-btn-google:active:not(:disabled) {
-                    background-color: #EBEBEF !important;
+                    background-color: var(--color-bg-tertiary) !important;
                     transform: scale(0.99) !important;
                 }
 
@@ -1930,27 +1952,28 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-modal-overlay {
                     position: fixed;
                     inset: 0;
-                    background-color: rgba(0, 0, 0, 0.45);
-                    backdrop-filter: blur(5px);
+                    background-color: rgba(0, 0, 0, 0.28);
+                    -webkit-backdrop-filter: blur(8px);
+                    backdrop-filter: blur(8px);
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     z-index: 1000;
-                    padding: 20px;
+                    padding: var(--space-4);
                 }
 
                 .apple-modal-window {
-                    background: #FFFFFF;
-                    border: 1px solid var(--color-border-subtle, #D2D2D7);
-                    border-radius: 16px;
+                    background-color: var(--color-bg-surface);
+                    border: 1px solid var(--color-border-subtle);
+                    border-radius: var(--radius-2xl);
                     width: 100%;
                     max-width: 440px;
-                    padding: 28px 24px 24px;
-                    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+                    padding: var(--space-6);
+                    box-shadow: var(--shadow-lg);
                 }
 
                 .apple-card-footer {
-                    margin-top: 18px;
+                    margin-top: var(--space-4);
                     text-align: center;
                     font-size: 14.5px;
                 }
@@ -1964,45 +1987,45 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .apple-alert-box {
                     display: flex;
                     align-items: center;
-                    gap: 8px;
-                    padding: 9px 13px;
-                    border-radius: 11px;
-                    font-size: 13px;
-                    margin-bottom: 12px;
-                    line-height: 1.35;
+                    gap: var(--space-2);
+                    padding: var(--space-2) var(--space-3);
+                    border-radius: var(--radius-md);
+                    font-size: var(--text-sm);
+                    margin-bottom: var(--space-3);
+                    line-height: var(--leading-normal);
                 }
 
                 .apple-alert-error {
-                    background-color: #FEF2F2;
-                    border: 0.5px solid #FECACA;
-                    color: var(--color-accent); /* #DC2626 */
+                    background-color: var(--color-accent-tint);
+                    border: 1px solid var(--color-accent-border);
+                    color: var(--color-accent);
                 }
 
                 .apple-alert-info {
-                    background-color: #FEF2F2;
-                    border: 0.5px solid #FECACA;
-                    color: var(--color-accent); /* #DC2626 */
-                    font-weight: 500;
+                    background-color: var(--color-accent-tint);
+                    border: 1px solid var(--color-accent-border);
+                    color: var(--color-accent);
+                    font-weight: 400;
                 }
 
                 .apple-alert-success {
-                    background-color: #F0FDF4;
-                    border: 0.5px solid #BBF7D0;
-                    color: #15803D;
-                    font-weight: 500;
+                    background-color: var(--color-success-muted);
+                    border: 1px solid var(--color-success-border);
+                    color: var(--color-success);
+                    font-weight: 400;
                 }
 
                 .apple-input.is-existing-account {
-                    border-color: #DC2626;
-                    box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.2);
+                    border-color: var(--color-error);
+                    box-shadow: 0 0 0 1px var(--color-error-muted);
                 }
 
                 .apple-alert-warning {
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    background-color: #FEF2F2;
-                    border: 0.5px solid #FECACA;
+                    background-color: var(--color-accent-tint);
+                    border: 1px solid var(--color-accent-border);
                     color: var(--color-text-primary);
                 }
 
@@ -2018,7 +2041,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .apple-alert-success .apple-alert-icon {
-                    color: #16A34A;
+                    color: var(--color-success);
                 }
 
                 /* OTP Grid */
@@ -2032,21 +2055,21 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 .otp-single-box {
                     width: 100%;
                     height: 48px;
-                    background-color: #FFFFFF;
-                    border: 1px solid var(--color-border-subtle); /* #D2D2D7 */
-                    border-radius: 12px;
+                    background-color: var(--color-bg-surface);
+                    border: 1px solid var(--color-border-strong);
+                    border-radius: var(--radius-input);
                     color: var(--color-text-primary);
                     font-family: var(--font-body);
                     font-size: 19px;
-                    font-weight: 600;
+                    font-weight: var(--weight-semibold);
                     text-align: center;
                     outline: none;
-                    transition: border-color 0.2s var(--ease-apple), box-shadow 0.2s var(--ease-apple);
+                    transition: border-color var(--duration-fast) var(--ease-apple), box-shadow var(--duration-fast) var(--ease-apple);
                 }
 
                 .otp-single-box:focus {
-                    border-color: var(--color-accent); /* #DC2626 */
-                    box-shadow: 0 0 0 3px var(--color-accent-glow);
+                    border-color: var(--color-border-focus);
+                    box-shadow: var(--shadow-focus);
                 }
 
                 .apple-otp-actions {
@@ -2058,7 +2081,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 /* Spinner */
                 .apple-spinner {
                     display: inline-block;
-                    border: 2px solid rgba(220, 38, 38, 0.2);
+                    border: 2px solid var(--color-accent-glow);
                     border-radius: 50%;
                     animation: apple-spin 0.65s linear infinite;
                 }
@@ -2069,6 +2092,17 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
                 /* Responsive Breakpoints */
                 @media (max-width: 960px) {
+                    .apple-global-header {
+                        padding: var(--space-3) var(--space-4);
+                    }
+                    .apple-header-badge,
+                    .apple-header-badge .apple-eyebrow {
+                        white-space: nowrap;
+                    }
+                    .apple-header-badge .apple-eyebrow {
+                        font-size: 10px;
+                        letter-spacing: 0.06em;
+                    }
                     .apple-display-headline {
                         white-space: normal !important;
                     }
@@ -2087,7 +2121,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                         width: 100%;
                         padding: 32px 20px;
                         border-right: none;
-                        border-bottom: 0.5px solid var(--color-border-subtle);
+                        border-bottom: 1px solid var(--color-border-subtle);
                         overflow: visible;
                     }
                     .apple-auth-panel {

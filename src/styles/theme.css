@@ -7,43 +7,43 @@
   background-color: var(--color-bg-base);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  padding: var(--space-8);
+  padding: var(--space-6);
 }
 
 .panel-surface {
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  padding: var(--space-8);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
 }
 
 .panel-burgundy {
   background-color: var(--color-accent-muted);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  border: 1px solid var(--color-accent-border);
   color: var(--color-text-primary);
   border-radius: var(--radius-xl);
-  padding: var(--space-8);
+  padding: var(--space-6);
 }
 
 .panel-burgundy p {
   color: var(--color-text-secondary);
 }
 
-/* Linux Terminal Window */
+/* macOS Terminal Window */
 .terminal-window {
-  background-color: #0D0D0D;
+  background-color: var(--color-terminal-bg);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-lg);
 }
 
 .terminal-header {
-  background-color: #1A1A1A;
-  border-bottom: 1px solid #2A2A2A;
+  background-color: var(--color-terminal-bar);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
@@ -51,31 +51,35 @@
 }
 
 .terminal-dot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background-color: #444444;
+  background-color: #FEBC2E;
+}
+
+.terminal-dot:nth-child(3) {
+  background-color: #28C840;
 }
 
 .terminal-dot.active {
-  background-color: var(--color-accent);
+  background-color: #FF5F57;
 }
 
 .terminal-title {
-  color: #A0A0A0;
+  color: var(--color-text-muted);
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-wide);
   margin-left: var(--space-2);
 }
 
 .terminal-body {
-  padding: var(--space-6);
-  color: #F0F0F0;
+  padding: var(--space-5) var(--space-6);
+  color: var(--color-terminal-text);
   line-height: var(--leading-relaxed);
 }
 
 .terminal-prompt {
-  color: var(--color-accent);
+  color: var(--color-accent-on-dark);
   margin-right: var(--space-2);
 }
 
@@ -83,16 +87,16 @@
 .progress-track {
   width: 100%;
   height: 6px;
-  background-color: var(--color-bg-elevated);
+  background-color: var(--color-track);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background-color: var(--color-gold);
+  background-color: var(--color-accent);
   border-radius: var(--radius-pill);
-  transition: width 0.35s var(--ease-smooth);
+  transition: width var(--duration-slow) var(--ease-smooth);
 }
 
 /* Typography Helpers */

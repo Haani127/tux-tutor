@@ -1,20 +1,24 @@
 import styles from './ProgressBar.module.css';
 
 /**
- * ProgressBar — burgundy fill on a black track.
+ * ProgressBar — rounded track with an animated fill.
  *
- * @param {number} value  — current value
- * @param {number} max    — maximum value
- * @param {string} [label] — hidden accessible label
- * @param {'sm'|'md'|'lg'} [size]
+ * @param {number} [value]
+ * @param {number} [max]
+ * @param {string} [label] — accessible label
+ * @param {'sm'|'md'|'lg'} [size='md']
+ * @param {'gold'|'accent'|'success'} [tone='gold']
  */
 export default function ProgressBar({
   value = 0,
   max = 100,
   label = 'Progress',
   size = 'md',
+  tone = 'gold',
+  className = '',
 }) {
-  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
+  const safeMax = max > 0 ? max : 100;
+  const pct = Math.max(0, Math.min((value / safeMax) * 100, 100));
 
   return (
     <div
@@ -23,10 +27,10 @@ export default function ProgressBar({
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={max}
-      className={`${styles.track} ${styles[size]}`}
+      className={`${styles.track} ${styles[size]} ${className}`}
     >
       <div
-        className={styles.fill}
+        className={`${styles.fill} ${styles[tone]}`}
         style={{ width: `${pct}%` }}
       />
     </div>
