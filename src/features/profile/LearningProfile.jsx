@@ -7,7 +7,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import Skeleton from '../../components/ui/Skeleton';
 import { formatDisplayName } from '../../utils/user';
-import { XP_PER_LEVEL, calculateXpToNext } from '../../utils/progressState';
+import { XP_PER_LEVEL, calculateXpToNext, getModuleProgress } from '../../utils/progressState';
 import { levelLabel, levelTitle } from '../../utils/levels';
 import { getWorldTheme } from '../dashboard/path/worldThemes';
 import { buildActivityMonths, flattenActivityDays, getHeatmapLevel, ACTIVITY_WINDOW_DAYS } from '../../utils/activityHeatmap';
@@ -86,9 +86,7 @@ function WorldProgress({ worlds }) {
   const reduceMotion = useReducedMotion();
   return worlds.length ? <div className={styles.worldList}>
     {worlds.map((world) => {
-      const completed = Number(world.completedMissions ?? (world.missions ?? []).filter((mission) => mission.status === 'completed').length);
-      const total = Number(world.totalMissions ?? (world.missions ?? []).length);
-      const percent = Math.max(0, Math.min(100, Number(world.progress ?? (total ? completed / total * 100 : 0))));
+      const { completed, total, percent } = getModuleProgress(world);
       const theme = getWorldTheme(world.orderIndex);
       return <article className={styles.worldCard} key={world.id ?? `${world.orderIndex}-${world.name}`} style={{ '--world-accent': theme.accent }}>
         <div className={styles.worldTop}><span className={styles.worldNumber}>World {String(world.orderIndex).padStart(2, '0')}</span><span className={styles.worldPercent}>{Math.round(percent)}%</span></div>

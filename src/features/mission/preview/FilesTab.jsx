@@ -1,4 +1,7 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
+import Tooltip from '../../../components/ui/Tooltip';
+import Spinner from '../../../components/ui/Spinner';
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, HardDrive } from 'lucide-react';
 import FileTree from './FileTree';
@@ -61,20 +64,22 @@ export default function FilesTab({ vm }) {
           </span>
         </div>
 
-        <button
-          type="button"
-          className={styles.refreshBtn}
-          onClick={fetchFiles}
-          disabled={isLoading || !vm?.ready}
-          title="Refresh filesystem tree"
-          aria-label="Refresh files"
-        >
-          <RefreshCw
-            size={13}
-            className={`${styles.refreshIcon} ${isLoading ? styles.spinning : ''}`}
-          />
-          <span>Refresh</span>
-        </button>
+        <Tooltip label="Refresh filesystem tree">
+          <RippleButton
+            type="button"
+            className={styles.refreshBtn}
+            onClick={fetchFiles}
+            disabled={isLoading || !vm?.ready}
+            aria-label="Refresh files"
+          >
+            {isLoading ? (
+              <Spinner size="xs" inherit />
+            ) : (
+              <RefreshCw size={13} className={styles.refreshIcon} />
+            )}
+            <span>Refresh</span>
+          </RippleButton>
+        </Tooltip>
       </div>
 
       <div className={styles.treeSection}>

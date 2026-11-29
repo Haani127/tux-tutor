@@ -1,3 +1,4 @@
+import RippleButton from '../ui/RippleButton';
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, AlertCircle, Check, Pencil } from 'lucide-react';
@@ -133,7 +134,7 @@ export default function NameSetupPage({ onComplete }) {
               )}
 
               <div className={styles.confirmActions}>
-                <button
+                <RippleButton
                   type="button"
                   disabled={submitting}
                   onClick={() => void saveName(initialPrefill, { fromConfirm: true })}
@@ -141,9 +142,9 @@ export default function NameSetupPage({ onComplete }) {
                 >
                   <Check size={16} strokeWidth={2.3} aria-hidden="true" />
                   <span>{submitting ? 'Saving...' : "Yes, that's me"}</span>
-                </button>
+                </RippleButton>
 
-                <button
+                <RippleButton
                   type="button"
                   disabled={submitting}
                   onClick={() => {
@@ -155,7 +156,7 @@ export default function NameSetupPage({ onComplete }) {
                 >
                   <Pencil size={15} strokeWidth={2} aria-hidden="true" />
                   <span>Edit name</span>
-                </button>
+                </RippleButton>
               </div>
             </>
           ) : (
@@ -197,14 +198,14 @@ export default function NameSetupPage({ onComplete }) {
                   />
                 </div>
 
-                <button
+                <RippleButton
                   type="submit"
                   disabled={submitting}
                   className={styles.submitButton}
                 >
                   <span>{submitting ? 'Saving...' : "Let's go"}</span>
                   {!submitting && <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />}
-                </button>
+                </RippleButton>
               </form>
             </>
           )}

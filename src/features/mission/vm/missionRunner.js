@@ -89,6 +89,96 @@ const NONCE_PLACEHOLDER = '{{nonce}}';
 const NONCE_PROOF_FILE = '/home/user/.tux_validation_nonce';
 
 /**
+ * Split a shell script on top-level `&&` separators (quote-aware) so we can
+ * attribute a failed validation to the specific condition that did not hold.
+ *
+ * @param {string} script
+ * @returns {string[]}
+ */
+function splitScriptOnAnd(script) {
+  const parts = [];
+  let current = '';
+  let quote = null;
+  for (let i = 0; i < script.length; i += 1) {
+    const ch = script[i];
+    const next = script[i + 1];
+    if (quote) {
+      current += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '\'' || ch === '"') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === '&' && next === '&') {
+      parts.push(current.trim());
+      current = '';
+      i += 1;
+      continue;
+    }
+    current += ch;
+  }
+  const tail = current.trim();
+  if (tail) parts.push(tail);
+  return parts.filter((p) => p.length > 0);
+}
+
+/**
+ * Runs a validation script one condition at a time (split on top-level `&&`)
+ * and reports the first condition that failed.
+ *
+ * @param {object} vm - Linux VM instance methods from useLinuxVM
+ * @param {string} script - validation script
+ * @returns {Promise<{ success: boolean, exitCode: number, output: string, failedCheck?: { command: string, exitCode: number }, checks: Array<{ command: string, exitCode: number, output: string }> }>}
+ */
+async function runScriptWithChecks(vm, script) {
+  const checks = [];
+  let exitCode = 0;
+  let output = '';
+
+  for (const part of splitScriptOnAnd(script)) {
+    const res = await vm.runCommand(part);
+    checks.push({ command: part, exitCode: res?.exitCode ?? 0, output: res?.stdout || '' });
+
+    if ((res?.exitCode ?? 0) !== 0) {
+      // For content checks (grep), read the file so failures can be reported
+      // with expected vs actual values instead of a bare exit code.
+      let actual;
+      const grepMatch = part.match(/^grep\s+(?:-i)?\s+["']?([^"']+)["']?\s+(.+)$/);
+      if (grepMatch) {
+        const file = (grepMatch[2] || '').replace(/^["']|[""]$/g, '').trim();
+        try {
+          actual = await vm.readFile(file);
+        } catch {
+          actual = '(unreadable)';
+        }
+      }
+      console.debug('[MissionRunner] Validation check failed:', {
+        command: part,
+        exitCode: res?.exitCode ?? 0,
+        expected: grepMatch ? grepMatch[1] : part,
+        actual,
+      });
+
+      exitCode = res?.exitCode ?? 1;
+      output = res?.stdout || '';
+      break;
+    }
+  }
+
+  const failedCheck = exitCode !== 0 ? checks.find((c) => c.exitCode !== 0) ?? null : null;
+  return {
+    success: exitCode === 0,
+    exitCode,
+    output,
+    failedCheck: failedCheck ? { command: failedCheck.command, exitCode: failedCheck.exitCode } : null,
+    checks,
+  };
+}
+
+/**
  * Executes the final validation script of the mission.
  * Exit code 0 indicates success.
  *
@@ -139,10 +229,19 @@ export async function runValidation(vm, mission, { nonce } = {}) {
   const res = await vm.runCommand(`rm -f ${NONCE_PROOF_FILE}; ${script}`);
 
   if (res.exitCode !== 0) {
+    // Attribute the failure to the specific condition that did not hold.
+    const result = await runScriptWithChecks(vm, script);
+    console.debug('[MissionRunner] Final validation failed:', {
+      script,
+      checks: result.checks,
+      failedCheck: result.failedCheck,
+    });
     return {
       success: false,
       exitCode: res.exitCode,
-      output: res.stdout || '',
+      output: res.stdout || result.output || '',
+      failedCheck: result.failedCheck || null,
+      checks: result.checks,
     };
   }
 

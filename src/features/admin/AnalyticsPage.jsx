@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Activity, Clock3, Lightbulb, LoaderCircle, ShieldAlert, Users } from 'lucide-react';
+import { Activity, Clock3, Lightbulb, ShieldAlert, Users } from 'lucide-react';
+import Spinner from '../../components/ui/Spinner';
 import AppShell from '../../components/layout/AppShell';
 import Card from '../../components/ui/Card';
 import { getStoredToken } from '../../utils/auth';
@@ -45,7 +46,7 @@ export default function AnalyticsPage() {
           </label>
         </header>
 
-        {state === 'loading' && <div className={styles.status} role="status"><LoaderCircle size={18} className={styles.spinner} />Loading analytics…</div>}
+        {state === 'loading' && <div className={styles.status} role="status"><Spinner size="sm" />Loading analytics…</div>}
         {(state === 'denied' || state === 'error') && <Card padding="lg" className={styles.notice} role="alert"><ShieldAlert size={20} /><div><h2>{state === 'denied' ? 'Admin access required' : 'Analytics unavailable'}</h2><p>{state === 'denied' ? 'Ask an administrator to grant your account the admin role.' : 'Try again after the analytics service is available.'}</p></div></Card>}
 
         {state === 'ready' && analytics && <>

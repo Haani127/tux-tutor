@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Route } from 'lucide-react';
 import WorldBanner from './WorldBanner';
+import { getModuleProgress } from '../../../utils/progressState';
 import styles from './LearningPath.module.css';
 
 /**
@@ -27,11 +28,7 @@ export default function LearningPath({ worlds = [] }) {
   };
 
   const completedWorldsCount = worlds.filter(
-    (w) =>
-      w.unlocked &&
-      w.missions.length > 0 &&
-      w.missions.every((m) => m.status === 'completed') &&
-      (!w.boss || w.boss.status === 'completed')
+    (w) => w.unlocked && getModuleProgress(w).isComplete
   ).length;
 
   return (

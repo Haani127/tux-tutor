@@ -1,0 +1,102 @@
+/* Animate UI Input OTP — Tux Tutor tokens. The primitive owns all animation. */
+
+.container {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.container:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.input {
+  outline: none;
+  caret-color: transparent;
+}
+
+.group {
+  display: contents;
+}
+
+.slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-input);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-apple),
+    box-shadow var(--duration-fast) var(--ease-apple);
+}
+
+.slot[data-active='true'] {
+  z-index: 1;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-focus);
+}
+
+.slot[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.caret {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.caretBar {
+  width: 1px;
+  height: 20px;
+  background-color: var(--color-text-primary);
+  animation: otpCaret 1s steps(2, start) infinite;
+}
+
+@keyframes otpCaret {
+  50% { opacity: 0; }
+}
+
+.separator {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .container {
+    gap: 4px;
+  }
+
+  .slot {
+    height: 42px;
+    font-size: 17px;
+    border-radius: var(--radius-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caretBar {
+    animation: none;
+  }
+
+  .slot {
+    transition: none;
+  }
+}

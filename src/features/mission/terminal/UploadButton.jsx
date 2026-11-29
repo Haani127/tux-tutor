@@ -1,4 +1,6 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
+import Tooltip from '../../../components/ui/Tooltip';
 import React, { useRef, useState } from 'react';
 import { Upload, CheckCircle2, AlertCircle } from 'lucide-react';
 import styles from './UploadButton.module.css';
@@ -97,16 +99,17 @@ export default function UploadButton({ vm, mission, onUploadComplete }) {
         aria-label="Upload file to terminal"
       />
 
-      <button
-        type="button"
-        className={styles.uploadBtn}
-        onClick={() => fileInputRef.current?.click()}
-        disabled={isUploading}
-        title="Upload file into ~/uploads"
-      >
-        <Upload size={14} className={styles.btnIcon} />
-        <span>{isUploading ? 'Uploading...' : 'Upload'}</span>
-      </button>
+      <Tooltip label="Upload file into ~/uploads">
+        <RippleButton
+          type="button"
+          className={styles.uploadBtn}
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+        >
+          <Upload size={14} className={styles.btnIcon} />
+          <span>{isUploading ? 'Uploading...' : 'Upload'}</span>
+        </RippleButton>
+      </Tooltip>
 
       {feedback && (
         <div className={`${styles.feedbackBanner} ${styles[feedback.type]}`}>

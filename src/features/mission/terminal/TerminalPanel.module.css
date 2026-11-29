@@ -11,9 +11,25 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
+  transition:
+    background-color var(--duration-normal) var(--ease-apple),
+    border-color var(--duration-normal) var(--ease-apple),
+    box-shadow var(--duration-normal) var(--ease-apple),
+    color var(--duration-normal) var(--ease-apple);
+}
+
+/* Crossfade terminal surfaces when the shared theme changes. */
+.terminalContainer,
+.terminalFooter,
+.terminalTip {
+  transition:
+    background-color var(--duration-normal) var(--ease-apple),
+    border-color var(--duration-normal) var(--ease-apple),
+    color var(--duration-normal) var(--ease-apple);
 }
 
 .terminalContainer {
+  position: relative;
   flex: 1;
   width: 100%;
   background-color: var(--color-background);
@@ -47,6 +63,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .terminalPanel,
+  .terminalContainer,
+  .terminalFooter,
+  .terminalTip {
+    transition: none;
+  }
+
   .terminalTip { animation: none; }
 }
 
@@ -125,4 +148,19 @@
   .kbNotice {
     display: none;
   }
+}
+
+/* Light mode: a soft neutral hairline so the terminal reads against the canvas. */
+[data-theme="workspace-light"] .terminalPanel {
+  border-color: var(--color-panel-border, var(--color-border));
+}
+
+/* Dark workspace: the terminal's amber/gold tokens follow the shared accent
+   token — coral in dark mode, matching the "Start mission" button. Scoped to
+   the terminal so the rest of the workspace keeps its own palette. */
+[data-theme="workspace"] .terminalPanel {
+  --color-primary: var(--color-accent);
+  --color-secondary-red: var(--color-accent-hover);
+  --color-on-accent: #FFFFFF;
+  --color-warning: var(--color-accent);
 }

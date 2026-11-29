@@ -40,6 +40,56 @@ export function mergeDefined(base = {}, patch = {}) {
   return next;
 }
 
+/**
+ * Summarises completion for a single module (world).
+ *
+ * Required activities are every regular mission plus the module's Boss
+ * Assessment (when one exists). A module is only complete once *all* of them
+ * are done, so finishing the regular missions alone never reports 100%.
+ *
+ * Accepts either:
+ *  - a dashboard world  → { missions: [{ status }], boss: { status } }
+ *  - a profile summary   → { completedMissions, totalMissions,
+ *                           completedBosses, totalBosses }
+ */
+export function getModuleProgress(world) {
+  const missions = Array.isArray(world?.missions) ? world.missions : null;
+
+  const completedMissions = missions
+    ? missions.filter((mission) => mission?.status === 'completed').length
+    : Math.max(0, Number(world?.completedMissions) || 0);
+  const totalMissions = missions
+    ? missions.length
+    : Math.max(0, Number(world?.totalMissions) || 0);
+
+  let completedBosses = 0;
+  let totalBosses = 0;
+  if (world?.boss) {
+    totalBosses = 1;
+    completedBosses = world.boss.status === 'completed' ? 1 : 0;
+  } else if (world?.totalBosses !== undefined) {
+    totalBosses = Math.max(0, Number(world.totalBosses) || 0);
+    completedBosses = Math.min(
+      totalBosses,
+      Math.max(0, Number(world.completedBosses) || 0)
+    );
+  }
+
+  const completed = completedMissions + completedBosses;
+  const total = totalMissions + totalBosses;
+
+  return {
+    completed,
+    total,
+    percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+    completedMissions,
+    totalMissions,
+    completedBosses,
+    totalBosses,
+    isComplete: total > 0 && completed >= total,
+  };
+}
+
 export function isMissionCompletedInWorlds(worlds, missionId) {
   if (!Array.isArray(worlds) || !missionId) return false;
   const targetId = Number(missionId);
@@ -80,8 +130,6 @@ export function markMissionCompletedInWorlds(worlds, missionId) {
     });
 
     const completedRegular = nextMissions.filter((m) => m.status === 'completed').length;
-    const progress =
-      nextMissions.length > 0 ? Math.round((completedRegular / nextMissions.length) * 100) : world.progress;
 
     let nextBoss = world.boss;
     if (world.boss) {
@@ -92,11 +140,12 @@ export function markMissionCompletedInWorlds(worlds, missionId) {
       }
     }
 
+    const nextWorld = { ...world, missions: nextMissions, boss: nextBoss };
+    const { percent } = getModuleProgress(nextWorld);
+
     return {
-      ...world,
-      progress,
-      missions: nextMissions,
-      boss: nextBoss,
+      ...nextWorld,
+      progress: percent,
     };
   });
 }

@@ -1,4 +1,5 @@
 const prisma = require('../../db');
+const { getModuleProgress } = require('../utils/moduleProgress');
 const { getDailyXpActivity } = require('../services/activityService');
 
 const LEVEL_TIERS = [
@@ -75,20 +76,34 @@ async function getPublicProfile(req, res) {
       where: { xp: { gt: user.xp } },
     }) + 1;
 
-    const profileWorlds = worlds
-      .map((world) => {
-        const missions = world.missions.filter((mission) => mission.type === 'mission');
-        const completedMissions = missions.filter((mission) => completedMissionIds.has(mission.id)).length;
-        const progress = missions.length ? Math.round((completedMissions / missions.length) * 100) : 0;
-        return {
-          id: world.id,
-          name: world.name,
-          orderIndex: world.orderIndex,
-          completedMissions,
-          totalMissions: missions.length,
-          progress,
-        };
+    const profileWorlds = worlds.map((world) => {
+      const regularMissions = world.missions.filter((mission) => mission.type === 'mission');
+      const bossMissions = world.missions.filter((mission) => mission.type === 'boss');
+      const boss = bossMissions.length
+        ? {
+            status: completedMissionIds.has(bossMissions[0].id) ? 'completed' : 'pending',
+          }
+        : null;
+
+      const progress = getModuleProgress({
+        missions: regularMissions.map((mission) => ({
+          status: completedMissionIds.has(mission.id) ? 'completed' : 'pending',
+        })),
+        boss,
       });
+
+      return {
+        id: world.id,
+        name: world.name,
+        orderIndex: world.orderIndex,
+        completedMissions: progress.completedMissions,
+        totalMissions: progress.totalMissions,
+        completedBosses: progress.completedBosses,
+        totalBosses: progress.totalBosses,
+        progress: progress.percent,
+        isComplete: progress.isComplete,
+      };
+    });
 
     return res.json({
       success: true,

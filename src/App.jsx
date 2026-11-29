@@ -8,7 +8,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { useTheme } from './context/useTheme';
 import { UserProgressProvider } from './context/UserProgressContext';
 import { getStoredToken, clearStoredAuth } from './utils/auth';
-import { API_BASE } from './utils/api';
+import { apiFetch, setUnauthorizedHandler } from './utils/apiClient';
 import { hasSavedName } from './utils/user';
 import TuxLoader from './components/TuxLoader';
 import RouteLoadingFallback from './components/RouteLoadingFallback';
@@ -26,6 +26,7 @@ const BossGalleryPage = lazy(() => import('./features/bosses/BossGalleryPage'));
 const AnalyticsPage = lazy(() => import('./features/admin/AnalyticsPage'));
 const SidebarPreviewPage = lazy(() => import('./features/sidebar-preview/SidebarPreviewPage'));
 const MissionPage = lazy(() => import('./features/mission/MissionPage'));
+const CommandReferencePage = lazy(() => import('./features/commands/CommandReferencePage'));
 const NotFoundPage = lazy(() => import('./features/utility/NotFoundPage'));
 const AccessDeniedPage = lazy(() => import('./features/utility/AccessDeniedPage'));
 const ServerErrorPage = lazy(() => import('./features/utility/ServerErrorPage'));
@@ -93,25 +94,26 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Single recovery path for expired/invalid sessions: clear the stored
+  // session, tell the sign-in screen why, and leave the protected area.
+  useEffect(() => {
+    return setUnauthorizedHandler((message) => {
+      setAuthNotice(message || 'Your session expired. Please sign in again.');
+      setPrefilledEmail('');
+      setNeedsNameOnboarding(false);
+      hasLocalProgressMutationRef.current = false;
+      setCurrentUser(null);
+      navigate('/login', { replace: true });
+    });
+  }, [navigate]);
+
   // Refresh user profile from /api/auth/me when a JWT exists so displayName stays synced
   useEffect(() => {
     const token = getStoredToken();
     if (!token) return undefined;
 
     const controller = new AbortController();
-    fetch(`${API_BASE}/api/auth/me`, {
-      cache: 'no-store',
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (res.status === 401) {
-          clearStoredAuth();
-          setCurrentUser(null);
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
+    apiFetch('/api/auth/me', { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted && data?.user) {
           setCurrentUser((prev) => {
@@ -128,7 +130,8 @@ function AppContent() {
         }
       })
       .catch(() => {
-        // Ignore network/abort errors during background profile sync
+        // 401s are handled by the shared unauthorized handler; other
+        // network/abort errors just leave the cached profile in place.
       });
 
     return () => {
@@ -142,12 +145,7 @@ function AppContent() {
     const token = getStoredToken();
     if (!currentUser || !token) return undefined;
     const controller = new AbortController();
-    fetch(`${API_BASE}/api/user/settings`, {
-      cache: 'no-store',
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => (res.ok ? res.json() : null))
+    apiFetch('/api/user/settings', { signal: controller.signal, handleUnauthorized: false })
       .then((data) => {
         if (!controller.signal.aborted && data?.settings) {
           setTerminalFontSize(data.settings.terminalFontSize || 14);
@@ -316,6 +314,7 @@ function AppContent() {
               <Route path="/learn" element={<Navigate to="/dashboard" replace />} />
               <Route path="/missions/:id" element={<MissionPage />} />
               <Route path="/terminal" element={<Navigate to="/missions/1" replace />} />
+              <Route path="/commands" element={<CommandReferencePage />} />
 
               {/* Badges collection — real page backed by UserProgressContext */}
               <Route path="/badges" element={<BadgesPage />} />

@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
 import React from 'react';
 import { FileText, X } from 'lucide-react';
 import styles from './FilePreview.module.css';
@@ -21,14 +22,14 @@ export default function FilePreview({ file, content, onClose }) {
           <span className={styles.fileName}>{file.name}</span>
           <span className={styles.fileSize}>({file.size} bytes)</span>
         </div>
-        <button
+        <RippleButton
           type="button"
           className={styles.closeBtn}
           onClick={onClose}
           aria-label="Close file preview"
         >
           <X size={14} />
-        </button>
+        </RippleButton>
       </div>
 
       <div className={styles.contentArea}>

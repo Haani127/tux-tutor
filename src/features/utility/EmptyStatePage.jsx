@@ -1,3 +1,4 @@
+import RippleButton from '../../components/ui/RippleButton';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Home, TerminalSquare } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
@@ -26,25 +27,25 @@ export default function EmptyStatePage() {
           title="This directory is empty."
           description="No files, no output, no entries — just Tux and a ticking clock. Once there’s something to show, it will appear here. In the meantime, there’s plenty to explore."
           action={
-            <button
+            <RippleButton
               type="button"
               className={styles.primaryAction}
               onClick={() => navigate(currentUser ? '/dashboard' : '/')}
             >
               <Home size={15} aria-hidden="true" />
               {currentUser ? 'Back to Dashboard' : 'Back to home'}
-            </button>
+            </RippleButton>
           }
           secondaryAction={
             currentUser ? (
-              <button
+              <RippleButton
                 type="button"
                 className={styles.secondaryAction}
                 onClick={() => navigate('/missions/1')}
               >
                 <TerminalSquare size={15} aria-hidden="true" />
                 Start a mission
-              </button>
+              </RippleButton>
             ) : null
           }
           size={180}

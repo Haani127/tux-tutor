@@ -11,21 +11,20 @@ function MissionPageContent({ missionId }) {
     mission,
     isLoading,
     error,
+    errorKind,
     completedSteps,
     setCompletedSteps,
     revealedHints,
     totalHints,
-    askTuxUsed,
     revealHint,
     isRevealingHint,
-    askTux,
-    isAskingTux,
     recordMissionFailure,
     saveProgress,
     completeMission,
     completionResult,
     validationNonce,
     ensureValidationNonce,
+    reloadMission,
   } = useMission(missionId);
   const completedRef = useRef(false);
   useEffect(() => { completedRef.current = Boolean(completionResult); }, [completionResult]);
@@ -45,14 +44,18 @@ function MissionPageContent({ missionId }) {
   }
 
   if (error || !mission) {
+    const timedOut = errorKind === 'timeout';
     return (
       <BootScreen
         error={{
-          title: 'Mission Not Found',
+          title: timedOut ? 'Still starting up' : 'Mission Not Found',
           message: error || `Mission #${missionId} could not be loaded.`,
-          hint: 'Verify the mission exists or return to the learning path.',
+          hint: timedOut
+            ? 'The learning server took too long to answer. Retry, or head back to the learning path.'
+            : 'Verify the mission exists or return to the learning path.',
         }}
-        onRetry={() => window.location.reload()}
+        onRetry={reloadMission}
+        retryLabel="Retry loading mission"
       />
     );
   }
@@ -64,11 +67,8 @@ function MissionPageContent({ missionId }) {
       setCompletedSteps={setCompletedSteps}
       revealedHints={revealedHints}
       totalHints={totalHints}
-      askTuxUsed={askTuxUsed}
       onRevealHint={revealHint}
       isRevealingHint={isRevealingHint}
-      onAskTux={askTux}
-      isAskingTux={isAskingTux}
       onRecordFailure={recordMissionFailure}
       onSaveProgress={saveProgress}
       onCompleteMission={completeMission}

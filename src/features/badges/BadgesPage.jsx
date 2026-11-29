@@ -1,19 +1,37 @@
 // Icons: lucide-react only — do not mix libraries
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AppShell from '../../components/layout/AppShell';
+import AchievementArtwork from '../../components/ui/AchievementArtwork';
 import CountUp from '../../components/reactbits/CountUp';
-import SpotlightCard from '../../components/reactbits/SpotlightCard';
-import Modal from '../../components/ui/Modal';
+import ProgressBar from '../../components/ui/ProgressBar';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import Toast from '../../components/ui/Toast';
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from '../../components/ui/alert-dialog';
 import { useUserProgress } from '../../context/userProgressStore';
-import { Check, Medal, Sparkles } from 'lucide-react';
-import { badges, CATEGORY_COLORS } from './badgeData';
+import { Award, ChartNoAxesCombined, Check, Lock, Trophy } from 'lucide-react';
+import { badges } from './badgeData';
 import styles from './BadgesPage.module.css';
 import { getStoredToken } from '../../utils/auth';
 import { API_BASE } from '../../utils/api';
 
-const FILTERS = ['All', 'Progress', 'Modules', 'Streaks', 'Bosses', 'Performance', 'Secret'];
+const FILTERS = ['All', 'Progression', 'Modules', 'Streaks', 'Challenges', 'Mastery'];
+const FILTER_CATEGORIES = {
+  Progression: ['progress'],
+  Modules: ['modules'],
+  Streaks: ['streaks'],
+  Challenges: ['bosses', 'performance'],
+  Mastery: ['secret'],
+};
+const RARITY_POINTS = { common: 10, rare: 25, epic: 50, legendary: 100 };
+const RARITY_WEIGHT = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
 
@@ -24,96 +42,131 @@ function formatDate(iso) {
   return date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-/* ── rarity pill ──────────────────────────────────────────────────────── */
-
 function RarityPill({ rarity }) {
   if (!rarity) return null;
   return (
     <span className={`${styles.rarity} ${styles[`rarity_${rarity}`]}`}>
-      {rarity === 'legendary' && <Sparkles size={10} aria-hidden="true" />}
+      <span className={styles.rarityDot} aria-hidden="true" />
       {rarity.charAt(0).toUpperCase() + rarity.slice(1)}
     </span>
   );
 }
 
-/* ── badge card ───────────────────────────────────────────────────────── */
-
-function BadgeCard({ badge, userStats, onOpen }) {
-  const earned = badge.checkEarned(userStats);
-  const progress = badge.getProgress(userStats);
-  const hidden = badge.isSecret && !earned;
-  const color = CATEGORY_COLORS[badge.category];
-
+function StatusLabel({ earned, hidden }) {
   return (
-    <SpotlightCard
-      as="button"
-      type="button"
-      aria-disabled={!earned}
-      onClick={() => earned && onOpen(badge)}
-      className={`${styles.card} ${earned ? styles.cardEarned : styles.cardLocked}`}
-      style={{ '--badge-color': color }}
-      spotlightColor={earned ? color : 'transparent'}
-      aria-label={hidden ? 'Secret badge, locked' : `${badge.name}, ${earned ? 'earned' : 'locked'}`}
-    >
-      {earned && (
-        <span className={styles.earnedCheck} aria-hidden="true">
-          <Check size={12} strokeWidth={3} />
-        </span>
-      )}
-
-      <span className={`${styles.icon} ${!earned ? styles.iconLocked : ''}`} aria-hidden="true">
-        {hidden ? '🔒' : badge.icon}
-      </span>
-
-      <span className={styles.name}>{hidden ? '???' : badge.name}</span>
-      <span className={styles.description}>
-        {hidden ? 'Keep playing to unlock' : badge.description}
-      </span>
-
-      {!earned && !hidden && (
-        <span className={styles.progressWrap}>
-          <span className={styles.progressTrack}>
-            <span
-              className={styles.progressFill}
-              style={{ width: `${Math.min(100, Math.max(0, progress.percent))}%` }}
-            />
-          </span>
-          <span className={styles.progressLabel}>{progress.label}</span>
-        </span>
-      )}
-    </SpotlightCard>
+    <span className={earned ? styles.statusEarned : styles.statusLocked}>
+      {earned ? <Check size={12} strokeWidth={2.4} /> : <Lock size={12} strokeWidth={2.1} />}
+      {earned ? 'Earned' : hidden ? 'Hidden' : 'Locked'}
+    </span>
   );
 }
 
-/* ── detail modal ─────────────────────────────────────────────────────── */
+/* ── collectible achievement tile ────────────────────────────────────── */
 
-function BadgeDetailModal({ badge, earnedDates, onClose }) {
-  const color = CATEGORY_COLORS[badge.category];
+function AchievementTile({ badge, earned, progress, hidden, onOpen }) {
+  const percent = Math.min(100, Math.max(0, progress?.percent ?? 0));
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      size="sm"
-      ariaLabel={`${badge.name} badge details`}
-      className={styles.modal}
+    <button
+      type="button"
+      className={`${styles.tile} ${earned ? styles.tileEarned : styles.tileLocked}`}
+      data-rarity={badge.rarity}
+      data-earned={earned ? 'true' : 'false'}
+      onClick={() => earned && onOpen(badge)}
+      aria-disabled={!earned}
+      aria-label={hidden ? 'Secret achievement, locked' : `${badge.name}, ${earned ? 'earned' : 'locked'}`}
     >
-      <div className={styles.modalContent} style={{ '--badge-color': color }}>
-        <span className={styles.modalIcon} aria-hidden="true">{badge.icon}</span>
-        <h2 className={styles.modalTitle}>{badge.name}</h2>
-        <p className={styles.modalDescription}>{badge.description}</p>
+      <span className={styles.tileTop}>
+        <AchievementArtwork badge={badge} earned={earned} size="md" showStatus={false} />
+        <StatusLabel earned={earned} hidden={hidden} />
+      </span>
 
-        <div className={styles.modalPills}>
-          <RarityPill rarity={badge.rarity} />
-          <span className={styles.categoryPill}>{badge.category}</span>
+      <span className={styles.tileMeta}>
+        <span className={styles.tileName}>{hidden ? '???' : badge.name}</span>
+        <span className={styles.tileDescription}>
+          {hidden ? 'Keep learning to reveal this achievement' : badge.description}
+        </span>
+      </span>
+
+      <span className={styles.tileFooter}>
+        <RarityPill rarity={badge.rarity} />
+      </span>
+
+      {!earned && !hidden && (
+        <span className={styles.tileProgress}>
+          <span className={styles.progressLabel}>{progress?.label}</span>
+          <ProgressBar
+            value={percent}
+            max={100}
+            size="sm"
+            tone="accent"
+            label={`${badge.name} progress`}
+          />
+        </span>
+      )}
+    </button>
+  );
+}
+
+/* ── achievement detail dialog ───────────────────────────────────────── */
+
+function AchievementDetail({ badge, earned, progress, earnedAt, onClose }) {
+  const percent = Math.min(100, Math.max(0, progress?.percent ?? 0));
+
+  return (
+    <AlertDialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <AlertDialogPopup bottomStickOnMobile={false}>
+        <AlertDialogHeader className={styles.dialogHeader}>
+          <AchievementArtwork badge={badge} earned={earned} size="lg" showStatus={false} />
+          <AlertDialogTitle className={styles.dialogTitle}>{badge.name}</AlertDialogTitle>
+          <AlertDialogDescription className={styles.dialogDescription}>
+            {badge.description}
+          </AlertDialogDescription>
+          <div className={styles.dialogPills}>
+            <RarityPill rarity={badge.rarity} />
+            <span className={styles.categoryPill}>{badge.category}</span>
+          </div>
+        </AlertDialogHeader>
+
+        <div className={styles.dialogBody}>
+          <div className={styles.dialogRow}>
+            <span>Status</span>
+            <strong className={earned ? styles.dialogEarnedText : styles.dialogLockedText}>
+              {earned ? 'Unlocked' : 'Locked'}
+            </strong>
+          </div>
+          <div className={styles.dialogRow}>
+            <span>Unlock requirement</span>
+            <strong>{badge.description}</strong>
+          </div>
+          {progress && (
+            <div className={styles.dialogProgress}>
+              <div className={styles.dialogRow}>
+                <span>Your progress</span>
+                <strong>{progress.label}</strong>
+              </div>
+              <ProgressBar
+                value={percent}
+                max={100}
+                size="md"
+                tone="accent"
+                label={`${badge.name} progress`}
+              />
+            </div>
+          )}
+          <div className={styles.dialogRow}>
+            <span>Earned</span>
+            <strong>{earned ? formatDate(earnedAt) : 'Not yet earned'}</strong>
+          </div>
         </div>
 
-        <div className={styles.modalDate}>
-          <Medal size={14} aria-hidden="true" />
-          <span>Earned {formatDate(earnedDates[badge.id])}</span>
-        </div>
-      </div>
-    </Modal>
+        <AlertDialogFooter className={styles.dialogFooter}>
+          <AlertDialogClose render={<button type="button" className={styles.dialogClose} />}>
+            Close
+          </AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
   );
 }
 
@@ -239,74 +292,163 @@ export default function BadgesPage() {
 
   const visible = useMemo(
     () => derived.filter(
-      ({ badge }) => activeFilter === 'All' || badge.category === activeFilter.toLowerCase()
+      ({ badge }) =>
+        activeFilter === 'All' ||
+        (FILTER_CATEGORIES[activeFilter] ?? []).includes(badge.category)
     ),
     [derived, activeFilter]
   );
 
   const earnedCount = earnedIds.length;
-  const rareBadgesEarned = derived.filter(({ badge, earned }) => earned && badge.rarity === 'rare').length;
-  const showEmpty = visible.length === 0;
+  const completion = Math.round((earnedCount / badges.length) * 100);
+  const achievementPoints = derived
+    .filter((item) => item.earned)
+    .reduce((sum, item) => sum + (RARITY_POINTS[item.badge.rarity] ?? 10), 0);
+
+  /* Earned unlocks come first; the remaining slots show the next high-value
+     milestones so the section always reflects real catalogue data. */
+  const featured = useMemo(() => {
+    const byRarity = (a, b) =>
+      (RARITY_WEIGHT[b.badge.rarity] ?? 0) - (RARITY_WEIGHT[a.badge.rarity] ?? 0);
+    const earnedItems = derived.filter((item) => item.earned).sort(byRarity);
+    const nextItems = derived
+      .filter((item) => !item.earned && !item.badge.isSecret)
+      .sort(byRarity);
+    return [...earnedItems, ...nextItems].slice(0, 3);
+  }, [derived]);
+  const allFeaturedEarned = featured.length > 0 && featured.every((item) => item.earned);
+  const selectedEntry = selectedBadge
+    ? derived.find((item) => item.badge.id === selectedBadge.id) ?? null
+    : null;
 
   return (
     <AppShell>
       <main className={styles.page}>
-        <div className={styles.titleBlock}>
-          <h1 className={styles.title}>Badges</h1>
-          <p className={styles.subtitle}>
-            Earn badges by completing missions, streaks &amp; boss battles
-          </p>
-        </div>
+        {/* A — Achievement overview */}
+        <section className={styles.overview} aria-labelledby="achievements-heading">
+          <div className={styles.overviewCopy}>
+            <span className={styles.overline}>
+              <Award size={13} strokeWidth={2} aria-hidden="true" />
+              Your collection
+            </span>
+            <h1 id="achievements-heading" className={styles.title}>Achievements</h1>
+            <p className={styles.subtitle}>
+              A record of the skills you have mastered and the milestones still ahead.
+            </p>
+          </div>
 
-        <div className={styles.stats} aria-label="Badge statistics">
-          <div className={styles.stat}>
-            <CountUp to={earnedCount} className={`${styles.statValue} ${styles.statGold}`} />
-            <span className={styles.statLabel}>Earned</span>
+          <div className={styles.summary} aria-label="Achievement summary">
+            <div className={styles.summaryStats}>
+              <div className={styles.summaryStat}>
+                <CountUp to={earnedCount} className={styles.summaryValue} />
+                <span className={styles.summaryLabel}>Earned</span>
+              </div>
+              <div className={styles.summaryStat}>
+                <CountUp to={badges.length} className={styles.summaryValue} />
+                <span className={styles.summaryLabel}>Available</span>
+              </div>
+              <div className={styles.summaryStat}>
+                <CountUp to={achievementPoints} className={styles.summaryValue} />
+                <span className={styles.summaryLabel}>Points</span>
+              </div>
+            </div>
+            <div className={styles.summaryProgress}>
+              <div className={styles.summaryProgressRow}>
+                <span>
+                  <ChartNoAxesCombined size={13} strokeWidth={2} aria-hidden="true" />
+                  Collection progress
+                </span>
+                <strong>{completion}%</strong>
+              </div>
+              <ProgressBar value={completion} max={100} size="md" tone="accent" label="Achievement completion" />
+            </div>
           </div>
-          <div className={styles.stat}>
-            <CountUp to={badges.length} className={styles.statValue} />
-            <span className={styles.statLabel}>Total badges</span>
-          </div>
-          <div className={styles.stat}>
-            <CountUp to={rareBadgesEarned} className={`${styles.statValue} ${styles.statAccent}`} />
-            <span className={styles.statLabel}>Rare earned</span>
-          </div>
-        </div>
+        </section>
 
-        <SegmentedControl
-          options={FILTERS.map((filter) => ({ value: filter, label: filter }))}
-          value={activeFilter}
-          onChange={setActiveFilter}
-          ariaLabel="Filter badges by category"
-          className={styles.filters}
-        />
+        {/* B — Featured achievements */}
+        <section className={styles.featuredSection} aria-labelledby="featured-heading">
+          <div className={styles.sectionHeading}>
+            <h2 id="featured-heading">Featured achievements</h2>
+            <span>{allFeaturedEarned ? 'Your proudest unlocks' : 'Your next milestones'}</span>
+          </div>
+          {featured.length ? (
+            <div className={styles.featuredGrid}>
+              {featured.map(({ badge, earned }) => (
+                <button
+                  key={badge.id}
+                  type="button"
+                  className={styles.featuredCard}
+                  data-rarity={badge.rarity}
+                  onClick={() => setSelectedBadge(badge)}
+                  aria-label={`View ${badge.name} achievement`}
+                >
+                  <AchievementArtwork badge={badge} earned={earned} size="lg" showStatus={false} />
+                  <span className={styles.featuredBody}>
+                    <span className={styles.featuredName}>{badge.name}</span>
+                    <span className={styles.featuredDescription}>{badge.description}</span>
+                    <span className={styles.featuredMeta}>
+                      <RarityPill rarity={badge.rarity} />
+                      <StatusLabel earned={earned} />
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.featuredEmpty}>
+              <Trophy size={20} strokeWidth={1.8} aria-hidden="true" />
+              <div>
+                <strong>No featured achievements yet</strong>
+                <span>Finish a mission or start a streak to claim your first one.</span>
+              </div>
+            </div>
+          )}
+        </section>
 
-        {showEmpty ? (
-          <div className={styles.emptyState}>
-            <span className={styles.emptyIcon} aria-hidden="true">🏅</span>
-            <p className={styles.emptyTitle}>No badges here yet. Keep learning!</p>
-            <p className={styles.emptyText}>Complete a mission to start your collection.</p>
+        {/* C + D — Categories and collection */}
+        <section className={styles.collectionSection} aria-labelledby="collection-heading">
+          <div className={styles.sectionHeading}>
+            <h2 id="collection-heading">Achievement collection</h2>
+            <span>{derived.length} achievements to discover</span>
           </div>
-        ) : (
-          <div className={styles.grid}>
-            {visible.map(({ badge }) => (
-              <BadgeCard
-                key={badge.id}
-                badge={badge}
-                userStats={userStats}
-                onOpen={setSelectedBadge}
-              />
-            ))}
-          </div>
-        )}
+
+          <SegmentedControl
+            options={FILTERS.map((filter) => ({ value: filter, label: filter }))}
+            value={activeFilter}
+            onChange={setActiveFilter}
+            ariaLabel="Filter achievements by category"
+            className={styles.filters}
+          />
+
+          {visible.length === 0 ? (
+            <div className={styles.emptyState}>
+              <Award size={26} strokeWidth={1.7} aria-hidden="true" />
+              <p className={styles.emptyTitle}>No achievements here yet. Keep learning!</p>
+              <p className={styles.emptyText}>Complete a mission to start your collection.</p>
+            </div>
+          ) : (
+            <div className={styles.grid} key={activeFilter}>
+              {visible.map(({ badge, earned }) => (
+                <AchievementTile
+                  key={badge.id}
+                  badge={badge}
+                  earned={earned}
+                  progress={badge.getProgress(userStats)}
+                  hidden={badge.isSecret && !earned}
+                  onOpen={setSelectedBadge}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
       {toast && (
         <div className={styles.toastWrap}>
           <Toast
             tone="success"
-            icon={Medal}
-            title="Badge unlocked"
+            icon={Award}
+            title="Achievement unlocked"
             onDismiss={() => setToast(null)}
           >
             {toast.name}
@@ -314,10 +456,12 @@ export default function BadgesPage() {
         </div>
       )}
 
-      {selectedBadge && (
-        <BadgeDetailModal
-          badge={selectedBadge}
-          earnedDates={earnedDates}
+      {selectedEntry && (
+        <AchievementDetail
+          badge={selectedEntry.badge}
+          earned={selectedEntry.earned}
+          progress={selectedEntry.badge.getProgress(userStats)}
+          earnedAt={earnedDates[selectedEntry.badge.id]}
           onClose={() => setSelectedBadge(null)}
         />
       )}

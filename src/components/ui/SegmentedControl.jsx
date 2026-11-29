@@ -1,7 +1,11 @@
+import { Tabs, TabsList, TabsTrigger } from './Tabs';
 import styles from './SegmentedControl.module.css';
 
 /**
- * SegmentedControl — Apple segmented picker / tab strip.
+ * SegmentedControl — Apple segmented picker / tab strip, now animated by
+ * Motion's shared-layout indicator.
+ *
+ * Keeps the original controlled API so every page that uses it stays unchanged.
  *
  * @param {{ value: string, label: string, disabled?: boolean, title?: string }[]} options
  * @param {string} value
@@ -16,25 +20,20 @@ export default function SegmentedControl({
   className = '',
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={`${styles.track} ${className}`}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
+    <Tabs value={value} onValueChange={onChange} variant="pill">
+      <TabsList ariaLabel={ariaLabel} className={`${styles.track} ${className}`}>
+        {options.map((option) => (
+          <TabsTrigger
             key={option.value}
-            type="button"
-            role="tab"
-            aria-selected={selected}
+            value={option.value}
             disabled={option.disabled}
             title={option.title}
-            tabIndex={selected ? 0 : -1}
-            className={`${styles.segment} ${selected ? styles.active : ''}`}
-            onClick={() => onChange?.(option.value)}
+            className={styles.segment}
           >
             {option.label}
-          </button>
-        );
-      })}
-    </div>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }

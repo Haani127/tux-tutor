@@ -1,3 +1,4 @@
+import RippleButton from '../../components/ui/RippleButton';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Home, LifeBuoy } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
@@ -43,22 +44,22 @@ export default function ServerErrorPage({ error, onRetry } = {}) {
           safe — nothing you did caused this. Try again in a moment.
         </p>
         <div className={styles.statusActions}>
-          <button
+          <RippleButton
             type="button"
             className={styles.primaryAction}
             onClick={handleRetry}
           >
             <RefreshCw size={15} aria-hidden="true" />
             {onRetry ? 'Try again' : 'Reload the page'}
-          </button>
-          <button
+          </RippleButton>
+          <RippleButton
             type="button"
             className={styles.secondaryAction}
             onClick={() => navigate(currentUser ? '/dashboard' : '/')}
           >
             <Home size={15} aria-hidden="true" />
             {currentUser ? 'Back to dashboard' : 'Back to home'}
-          </button>
+          </RippleButton>
         </div>
         {error && (
           <p className={styles.statusHint}>

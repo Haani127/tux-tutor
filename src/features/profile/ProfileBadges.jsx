@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Award } from 'lucide-react';
+import AchievementArtwork from '../../components/ui/AchievementArtwork';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { badges as badgeCatalogue } from '../badges/badgeData';
@@ -53,7 +54,7 @@ export default function ProfileBadges({ userStats = null, earnedIds = [] }) {
               padding="md"
               className={styles.badgeCard}
             >
-              <span className={styles.badgeIcon} aria-hidden="true">{badge.icon}</span>
+              <AchievementArtwork badge={badge} earned size="xs" />
               <div className={styles.badgeBody}>
                 <h3 className={styles.badgeName}>{badge.name}</h3>
                 <p className={styles.badgeDescription}>{badge.description}</p>
@@ -84,7 +85,7 @@ export default function ProfileBadges({ userStats = null, earnedIds = [] }) {
                 padding="md"
                 className={`${styles.badgeCard} ${styles.badgeCardLocked}`}
               >
-                <span className={styles.badgeIcon} aria-hidden="true">{badge.icon}</span>
+                <AchievementArtwork badge={badge} earned={false} size="xs" />
                 <div className={styles.badgeBody}>
                   <h3 className={styles.badgeName}>{badge.name}</h3>
                   <p className={styles.badgeDescription}>{badge.description}</p>

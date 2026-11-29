@@ -1,6 +1,6 @@
 /**
- * Tracks commands typed into the interactive terminal so Ask Tux can receive
- * recent context ("the user's last 10 terminal commands").
+ * Tracks commands typed into the interactive terminal so recent commands can be
+ * surfaced for context and audit ("the user's last 10 terminal commands").
  *
  * The CheerpX shell is a single long-lived bash process, so `~/.bash_history`
  * is not flushed while the session runs. Instead we observe the keystrokes that
@@ -9,7 +9,7 @@
  * This is intentionally dependency-free and pure so it can be unit-tested and
  * reused outside React. Limitations: history recall (Up arrow), tab completion,
  * and line editing performed inside readline are not reconstructed; only what
- * the learner actually types is captured. That is acceptable for hint context.
+ * the learner actually types is captured. That is acceptable for context tracking.
  */
 
 const CTRL_C = '\x03';

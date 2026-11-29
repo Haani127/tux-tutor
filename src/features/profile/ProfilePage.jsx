@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell';
 import { useAuth } from '../../context/AuthContext';
 import { useUserProgress } from '../../context/userProgressStore';
-import { getStoredToken } from '../../utils/auth';
-import { API_BASE } from '../../utils/api';
+import { apiFetch } from '../../utils/apiClient';
 import LearningProfile from './LearningProfile';
 
 export default function ProfilePage() {
@@ -13,22 +12,39 @@ export default function ProfilePage() {
   const [activity, setActivity] = useState([]);
   const [activityLoading, setActivityLoading] = useState(true);
 
+  const userId = currentUser?.id;
   useEffect(() => {
-    const token = getStoredToken();
-    if (!token) { setActivityLoading(false); return undefined; }
+    // Wait for a hydrated, authenticated session before loading auxiliary
+    // profile data. On a hard refresh the token/auth state settles async; a
+    // raw fetch fired too early gets a 401 and leaves the heatmap empty.
+    if (!userId) { setActivityLoading(false); return undefined; }
+
     const controller = new AbortController();
-    const headers = { Authorization: `Bearer ${token}` };
-    Promise.all([
-      fetch(`${API_BASE}/api/user/settings`, { cache: 'no-store', signal: controller.signal, headers }).then((response) => response.ok ? response.json() : null),
-      fetch(`${API_BASE}/api/user/activity`, { cache: 'no-store', signal: controller.signal, headers }).then((response) => response.ok ? response.json() : null),
-    ]).then(([settings, activityData]) => {
-      if (controller.signal.aborted) return;
-      if (settings?.settings) setIsPublic(settings.settings.profileIsPublic !== false);
-      setActivity(Array.isArray(activityData?.activity) ? activityData.activity : []);
-      setActivityLoading(false);
-    }).catch(() => { if (!controller.signal.aborted) setActivityLoading(false); });
+    const load = async () => {
+      try {
+        const [settings, activityData] = await Promise.all([
+          // handleUnauthorized:false keeps a transient auxiliary 401 from
+          // tearing down an otherwise valid session (shared client still
+          // sends the current stored token consistently with all API calls).
+          apiFetch('/api/user/settings', { signal: controller.signal, handleUnauthorized: false }),
+          apiFetch('/api/user/activity', { signal: controller.signal, handleUnauthorized: false }),
+        ]);
+        if (controller.signal.aborted) return;
+        if (settings?.settings) setIsPublic(settings.settings.profileIsPublic !== false);
+        setActivity(Array.isArray(activityData?.activity) ? activityData.activity : []);
+      } catch {
+        // Keep the last good activity data; don't blank the heatmap on a
+        // transient failure. Auth-level 401s are handled globally in App.
+      } finally {
+        if (!controller.signal.aborted) setActivityLoading(false);
+      }
+    };
+    load();
     return () => controller.abort();
-  }, []);
+    // Re-run when the signed-in identity or user progress changes (e.g., right
+    // after a mission is submitted/completed) so the heatmap reflects the
+    // latest real activity data without a manual reload.
+  }, [userId, progress]);
 
   const user = progress?.user;
   const worlds = progress?.worlds ?? [];

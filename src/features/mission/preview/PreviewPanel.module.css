@@ -33,6 +33,8 @@
 }
 
 .tabBtn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -68,9 +70,18 @@
   background-color: var(--color-bg-elevated);
 }
 
+/* Motion `layoutId` surface — same sliding indicator as SegmentedControl. */
+.activeIndicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--color-bg-elevated);
+  pointer-events: none;
+}
+
 .tabBtn[data-state='active'] {
   color: var(--color-text-primary);
-  background-color: var(--color-bg-elevated);
 }
 
 .tabBtn[data-state='active'] svg {
@@ -111,3 +122,9 @@
     box-shadow: none;
   }
 }
+
+/* Light mode: a soft neutral hairline so the pane reads against the canvas. */
+[data-theme="workspace-light"] .previewPanel {
+  border-color: var(--color-panel-border, var(--color-border));
+}
+

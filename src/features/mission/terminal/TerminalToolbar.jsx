@@ -1,12 +1,29 @@
 // Icons: lucide-react only — do not mix libraries
-import React, { useState } from 'react';
-import { RotateCcw, CheckSquare, Terminal as TermIcon, AlertTriangle } from 'lucide-react';
+import RippleButton from '../../../components/ui/RippleButton';
+import Tooltip from '../../../components/ui/Tooltip';
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../../../components/ui/alert-dialog';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  RotateCcw,
+  CheckSquare,
+  Terminal as TermIcon,
+} from 'lucide-react';
 import UploadButton from './UploadButton';
 import styles from './TerminalToolbar.module.css';
 
 /**
  * TerminalToolbar — Actions for the in-browser Linux Terminal.
- * Includes Reset (with confirmation dialog) and "Check my work" validation trigger.
+ * Includes Reset (with confirmation dialog) and the "Check my work"
+ * validation trigger. The theme toggle lives in the page header.
  */
 export default function TerminalToolbar({
   vm,
@@ -18,8 +35,20 @@ export default function TerminalToolbar({
 }) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [resetTipBlocked, setResetTipBlocked] = useState(false);
+  const resetStartedRef = useRef(false);
+
+  // Suppress the tooltip while the dialog is open and briefly after it closes,
+  // so restored focus/pointer does not leave a stale tooltip behind.
+  useEffect(() => {
+    if (showResetConfirm || !resetTipBlocked) return undefined;
+    const timer = window.setTimeout(() => setResetTipBlocked(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [showResetConfirm, resetTipBlocked]);
 
   const handleConfirmReset = async () => {
+    if (resetStartedRef.current) return;
+    resetStartedRef.current = true;
     setIsResetting(true);
     try {
       await onResetMission();
@@ -27,6 +56,7 @@ export default function TerminalToolbar({
     } catch (err) {
       console.error('Reset error:', err);
     } finally {
+      resetStartedRef.current = false;
       setIsResetting(false);
     }
   };
@@ -57,20 +87,66 @@ export default function TerminalToolbar({
           />
         )}
 
-        {/* Reset Button */}
-        <button
-          type="button"
-          className={styles.resetBtn}
-          onClick={() => setShowResetConfirm(true)}
-          title="Reset mission files to initial state"
-          aria-label="Reset mission files"
+        {/* Reset Button — COSS UI Alert Dialog */}
+        <AlertDialog
+          open={showResetConfirm}
+          onOpenChange={(open) => {
+            setShowResetConfirm(open);
+            if (open) setResetTipBlocked(true);
+          }}
         >
-          <RotateCcw size={13} />
-          <span>Reset</span>
-        </button>
+          <Tooltip
+            label="Reset mission files to initial state"
+            disabled={resetTipBlocked}
+          >
+            <AlertDialogTrigger
+              render={
+                <RippleButton
+                  type="button"
+                  className={styles.resetBtn}
+                  aria-label="Reset mission files"
+                />
+              }
+            >
+              <RotateCcw size={13} />
+              <span>Reset</span>
+            </AlertDialogTrigger>
+          </Tooltip>
 
-        {/* Check My Work Button */}
-        <button
+          <AlertDialogPopup bottomStickOnMobile={false}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reset Mission Filesystem?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will re-initialize your workspace files and rerun the mission
+                setup script. Any unsaved changes in your home directory will be reset.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogClose
+                render={
+                  <RippleButton
+                    type="button"
+                    className={styles.cancelBtn}
+                    disabled={isResetting}
+                  />
+                }
+              >
+                Cancel
+              </AlertDialogClose>
+              <RippleButton
+                type="button"
+                className={styles.confirmResetBtn}
+                onClick={handleConfirmReset}
+                disabled={isResetting}
+              >
+                {isResetting ? 'Resetting...' : 'Yes, Reset Workspace'}
+              </RippleButton>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
+
+        {/* Check My Work Button — intentionally has no tooltip. */}
+        <RippleButton
           type="button"
           className={styles.checkBtn}
           onClick={onCheckWork}
@@ -79,42 +155,9 @@ export default function TerminalToolbar({
         >
           <CheckSquare size={14} />
           <span>{isChecking ? 'Checking...' : 'Check my work'}</span>
-        </button>
+        </RippleButton>
       </div>
 
-      {/* Reset Confirmation Dialog */}
-      {showResetConfirm && (
-        <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
-          <div className={styles.modalContent}>
-            <div className={styles.modalHeader}>
-              <AlertTriangle size={20} className={styles.warnIcon} />
-              <h4 className={styles.modalTitle}>Reset Mission Filesystem?</h4>
-            </div>
-            <p className={styles.modalBody}>
-              This will re-initialize your workspace files and rerun the mission setup
-              script. Any unsaved changes in your home directory will be reset.
-            </p>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.cancelBtn}
-                onClick={() => setShowResetConfirm(false)}
-                disabled={isResetting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={styles.confirmResetBtn}
-                onClick={handleConfirmReset}
-                disabled={isResetting}
-              >
-                {isResetting ? 'Resetting...' : 'Yes, Reset Workspace'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

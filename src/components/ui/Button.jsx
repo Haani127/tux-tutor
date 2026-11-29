@@ -1,3 +1,4 @@
+import RippleButton from './RippleButton';
 import styles from './Button.module.css';
 
 /**
@@ -18,7 +19,7 @@ export default function Button({
   ...rest
 }) {
   return (
-    <button
+    <RippleButton
       type={type}
       className={[
         styles.btn,
@@ -30,6 +31,6 @@ export default function Button({
       {...rest}
     >
       {children}
-    </button>
+    </RippleButton>
   );
 }

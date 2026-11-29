@@ -176,41 +176,7 @@
   cursor: not-allowed;
 }
 
-.tooltip {
-  position: absolute;
-  bottom: calc(100% + 9px);
-  left: 50%;
-  z-index: 40;
-  padding: 6px 9px;
-  border-radius: 8px;
-  background-color: var(--rank-ink);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--rank-ink) 22%, transparent);
-  color: var(--rank-surface);
-  font-size: 11px;
-  font-weight: var(--weight-medium);
-  letter-spacing: 0;
-  line-height: 1.3;
-  white-space: nowrap;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 4px);
-  transition:
-    opacity 160ms var(--rank-ease),
-    transform 160ms var(--rank-ease),
-    visibility 0s linear 160ms;
-}
-
-.segmentWrap:hover .tooltip,
-.segmentWrap:focus-within .tooltip {
-  visibility: visible;
-  opacity: 1;
-  transform: translate(-50%, 0);
-  transition:
-    opacity 160ms var(--rank-ease),
-    transform 160ms var(--rank-ease),
-    visibility 0s;
-}
+/* Tooltip styling lives in the shared src/components/ui/Tooltip component. */
 
 /* ── Podium ───────────────────────────────────────────────────────────── */
 

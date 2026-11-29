@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getStoredToken } from '../../utils/auth';
+import { apiFetch } from '../../utils/apiClient';
 import { useUserProgress } from '../../context/userProgressStore';
 import { estimateMissionXpReward } from '../../utils/progressState';
+
+// A mission fetch should never leave the learner on the boot screen forever.
+const MISSION_LOAD_TIMEOUT_MS = 20000;
+const MISSION_START_TIMEOUT_MS = 15000;
 
 /**
  * useMission — Coordinates mission data fetching, start recording,
@@ -11,13 +16,12 @@ export function useMission(missionId) {
   const [mission, setMission] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [errorKind, setErrorKind] = useState(null);
   const [completedSteps, setCompletedSteps] = useState([]);
   const [revealedHints, setRevealedHints] = useState([]);
   const [totalHints, setTotalHints] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [askTuxUsed, setAskTuxUsed] = useState(0);
   const [isRevealingHint, setIsRevealingHint] = useState(false);
-  const [isAskingTux, setIsAskingTux] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [completionResult, setCompletionResult] = useState(null);
   // { missionId, nonce } — scoped to a mission so a late response from the
@@ -67,6 +71,7 @@ export function useMission(missionId) {
         const res = await fetch(`/api/missions/${missionId}/start`, {
           method: 'POST',
           headers: getHeaders(),
+          signal: AbortSignal.timeout(MISSION_START_TIMEOUT_MS),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || typeof data?.nonce !== 'string' || !data.nonce) {
@@ -94,18 +99,15 @@ export function useMission(missionId) {
     if (!missionId) return;
     setIsLoading(true);
     setError(null);
+    setErrorKind(null);
     startTimeRef.current = Date.now();
 
     try {
-      const res = await fetch(`/api/missions/${missionId}`, {
+      const data = await apiFetch(`/api/missions/${missionId}`, {
         headers: getHeaders(),
+        signal: AbortSignal.timeout(MISSION_LOAD_TIMEOUT_MS),
       });
 
-      if (!res.ok) {
-        throw new Error(`Failed to load mission (${res.status})`);
-      }
-
-      const data = await res.json();
       if (!data.success || !data.mission) {
         throw new Error(data.error || 'Invalid mission response');
       }
@@ -114,7 +116,6 @@ export function useMission(missionId) {
       setMission(m);
       setTotalHints(m.totalHints || 0);
       setHintsUsed(m.hintsUsed || 0);
-      setAskTuxUsed(m.askTuxUsed || m.userProgress?.askTuxUsed || 0);
       setRevealedHints(m.revealedHints || []);
 
       if (m.userProgress?.stepsCompleted) {
@@ -125,7 +126,19 @@ export function useMission(missionId) {
       // the per-session validation nonce used by the mission validator.
       await ensureValidationNonce();
     } catch (err) {
+      // 401 → the shared API client has already cleared the session and is
+      // sending the learner to sign-in; no mission error to show.
+      if (err?.status === 401) return;
+
+      if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+        console.error('[useMission] Mission load timed out');
+        setErrorKind('timeout');
+        setError('This is taking longer than expected. Check your connection and try again.');
+        return;
+      }
+
       console.error('[useMission] Error loading mission:', err);
+      setErrorKind('load');
       setError(err.message);
     } finally {
       setIsLoading(false);
@@ -163,32 +176,6 @@ export function useMission(missionId) {
         throw err;
       } finally {
         setIsRevealingHint(false);
-      }
-    },
-    [missionId, getHeaders]
-  );
-
-  // Ask Tux for a short, mission-aware hint. Only successful answers count
-  // toward the XP penalty; the server records the authoritative total.
-  const askTux = useCallback(
-    async (question, commands = []) => {
-      setIsAskingTux(true);
-      try {
-        const res = await fetch(`/api/missions/${missionId}/ask-tux`, {
-          method: 'POST',
-          headers: getHeaders(),
-          body: JSON.stringify({ question, commands }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          const error = new Error(data.error || 'Tux could not answer just now.');
-          error.retryAfter = data.retryAfter;
-          throw error;
-        }
-        setAskTuxUsed(data.askTuxUsed || 0);
-        return data.answer;
-      } finally {
-        setIsAskingTux(false);
       }
     },
     [missionId, getHeaders]
@@ -248,9 +235,9 @@ export function useMission(missionId) {
 
     const alreadyCompleted = mission?.userProgress?.status === 'completed';
     const effectiveHints = Math.max(
-      hintsUsed + askTuxUsed,
-      revealedHints.length + askTuxUsed,
-      (mission?.hintsUsed || 0) + askTuxUsed
+      hintsUsed,
+      revealedHints.length,
+      mission?.hintsUsed || 0
     );
     const optimisticXp = alreadyCompleted
       ? 0
@@ -316,22 +303,20 @@ export function useMission(missionId) {
     } finally {
       setIsCompleting(false);
     }
-  }, [missionId, mission?.xpReward, mission?.hintsUsed, mission?.userProgress?.status, hintsUsed, askTuxUsed, revealedHints.length, getHeaders]);
+  }, [missionId, mission?.xpReward, mission?.hintsUsed, mission?.userProgress?.status, hintsUsed, revealedHints.length, getHeaders]);
 
   return {
     mission,
     isLoading,
     error,
+    errorKind,
     completedSteps,
     setCompletedSteps,
     revealedHints,
     totalHints,
     hintsUsed,
-    askTuxUsed,
     revealHint,
     isRevealingHint,
-    askTux,
-    isAskingTux,
     recordMissionFailure,
     saveProgress,
     completeMission,

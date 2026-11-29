@@ -1,3 +1,4 @@
+import RippleButton from './RippleButton';
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -118,26 +119,26 @@ export default function Modal({
               )}
             </div>
             {onClose && (
-              <button
+              <RippleButton
                 type="button"
                 className={styles.close}
                 onClick={() => onCloseRef.current?.()}
                 aria-label="Close dialog"
               >
                 <X size={18} aria-hidden="true" />
-              </button>
+              </RippleButton>
             )}
           </header>
         ) : (
           onClose && (
-            <button
+            <RippleButton
               type="button"
               className={`${styles.close} ${styles.floatingClose}`}
               onClick={() => onCloseRef.current?.()}
               aria-label="Close dialog"
             >
               <X size={18} aria-hidden="true" />
-            </button>
+            </RippleButton>
           )
         )}
 

@@ -1,0 +1,22 @@
+/* Icon-only hover effect. The host keeps its own display rules via className;
+   only positioning is imposed here so the floating icon has an anchor. */
+
+.host {
+  position: relative;
+}
+
+.layer {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.layer svg {
+  display: block;
+}

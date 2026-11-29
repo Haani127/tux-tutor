@@ -19,8 +19,26 @@
 .accent { background-color: var(--color-accent); }
 .success { background-color: var(--color-success); }
 
+/* Indeterminate sweep — used while the duration of a task is unknown. */
+.indeterminate {
+  width: 38%;
+  animation: progressSweep 1.35s var(--ease-smooth) infinite;
+  will-change: transform;
+}
+
+@keyframes progressSweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(265%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fill {
     transition: none;
+  }
+
+  .indeterminate {
+    width: 100%;
+    animation: none;
+    opacity: 0.45;
   }
 }

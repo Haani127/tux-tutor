@@ -1,0 +1,40 @@
+/* Apple-inspired activity indicator — 12 radial segments, one shared look. */
+
+.spinner {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  color: var(--color-accent);
+  animation: spinnerRotate 0.9s linear infinite;
+  vertical-align: middle;
+}
+
+.inherit {
+  color: inherit;
+}
+
+.segment {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(1.5px, calc(var(--spinner-size) * 0.075));
+  height: max(4px, calc(var(--spinner-size) * 0.23));
+  margin-left: calc(max(1.5px, calc(var(--spinner-size) * 0.075)) / -2);
+  margin-top: calc(max(4px, calc(var(--spinner-size) * 0.23)) / -2);
+  border-radius: var(--radius-pill);
+  background-color: currentColor;
+  opacity: calc(0.22 + var(--index) * 0.065);
+  transform: rotate(var(--angle)) translateY(calc(var(--spinner-size) * -0.36));
+  transform-origin: center center;
+}
+
+@keyframes spinnerRotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .segment { opacity: 0.6; }
+}

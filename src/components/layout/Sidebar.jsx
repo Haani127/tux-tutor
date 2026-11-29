@@ -1,8 +1,11 @@
+import RippleButton from '../ui/RippleButton';
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   Terminal,
+  BookOpen,
   Award,
   Flame,
   Trophy,
@@ -25,10 +28,23 @@ import styles from './Sidebar.module.css';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Learn',    icon: Home,     key: 'dashboard' },
   { to: '/terminal',  label: 'Terminal', icon: Terminal, key: 'terminal' },
+  { to: '/commands',  label: 'Commands', icon: BookOpen, key: 'commands' },
   { to: '/badges',    label: 'Badges',   icon: Award,    key: 'badges' },
   { to: '/bosses',    label: 'Bosses',   icon: Flame,    key: 'bosses' },
   { to: '/ranking',   label: 'Ranking',  icon: Trophy,   key: 'ranking' },
 ];
+
+/** Subtle per-icon entrance when an item becomes active. */
+const ICON_MOTION = {
+  dashboard: { scale: [1, 1.12, 1] },
+  terminal: { scale: [1, 1.07, 1], rotate: [-8, 4, 0] },
+  commands: { scale: [1, 1.06, 1], rotate: [-4, 2, 0] },
+  badges: { scale: [1, 1.14, 0.98, 1] },
+  bosses: { scale: [1, 1.1, 1], rotate: [-6, 5, 0] },
+  ranking: { scale: [1, 1.12, 1], rotate: [-5, 4, 0] },
+};
+
+const AT_REST = { scale: 1, rotate: 0 };
 
 /**
  * Unified Sidebar component.
@@ -46,6 +62,7 @@ export default function Sidebar({
   const navigate = useNavigate();
   const auth = useAuth();
   const userProgress = useUserProgress();
+  const reduceMotion = useReducedMotion();
 
   // Context takes priority; props serve as explicit overrides
   const currentUser = propUser ?? userProgress?.user ?? auth.currentUser;
@@ -150,12 +167,34 @@ export default function Sidebar({
                 className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
                 aria-current={active ? 'page' : undefined}
               >
-                <span className={styles.navIcon} aria-hidden="true">
+                {active && (
+                  <motion.span
+                    aria-hidden="true"
+                    className={styles.activeIndicator}
+                    layoutId={reduceMotion ? undefined : 'sidebar-active-indicator'}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 36 }
+                    }
+                  />
+                )}
+                <motion.span
+                  className={styles.navIcon}
+                  aria-hidden="true"
+                  initial={false}
+                  animate={reduceMotion ? AT_REST : active ? ICON_MOTION[item.key] : AT_REST}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+                  }
+                >
                   <Icon
                     size={22}
                     strokeWidth={active ? 2.3 : 2}
                   />
-                </span>
+                </motion.span>
                 <span className={styles.navLabel}>{item.label}</span>
                 {badgeCount > 0 && (
                   <span
@@ -172,7 +211,7 @@ export default function Sidebar({
 
         {/* ── User Profile Card at Bottom ────────────────────────────── */}
         <div className={styles.bottomSection} ref={userMenuRef}>
-          <button
+          <RippleButton
             type="button"
             className={styles.userButton}
             onClick={() => setIsUserMenuOpen((prev) => !prev)}
@@ -212,7 +251,7 @@ export default function Sidebar({
                 transform: isUserMenuOpen ? 'rotate(90deg)' : 'rotate(0deg)',
               }}
             />
-          </button>
+          </RippleButton>
 
           {/* User Popover Menu */}
           {isUserMenuOpen && (
@@ -252,7 +291,7 @@ export default function Sidebar({
                 </div>
               </div>
 
-              <button
+              <RippleButton
                 type="button"
                 className={styles.popoverItem}
                 onClick={() => {
@@ -262,9 +301,9 @@ export default function Sidebar({
               >
                 <User size={15} />
                 <span>View Profile</span>
-              </button>
+              </RippleButton>
 
-              <button
+              <RippleButton
                 type="button"
                 className={styles.popoverItem}
                 onClick={() => {
@@ -274,7 +313,7 @@ export default function Sidebar({
               >
                 <Settings size={15} />
                 <span>Settings</span>
-              </button>
+              </RippleButton>
 
               <div className={styles.popoverTheme}>
                 <ThemeToggle menuItem />
@@ -282,7 +321,7 @@ export default function Sidebar({
 
               <hr className={styles.divider} />
 
-              <button
+              <RippleButton
                 type="button"
                 className={`${styles.popoverItem} ${styles.popoverItemDanger}`}
                 data-testid="menu-sign-out"
@@ -293,7 +332,7 @@ export default function Sidebar({
               >
                 <LogOut size={15} />
                 <span>Sign out</span>
-              </button>
+              </RippleButton>
             </div>
           )}
         </div>
@@ -313,7 +352,29 @@ export default function Sidebar({
               aria-label={item.label}
             >
               <span className={styles.tabIcon} aria-hidden="true">
-                <Icon size={19} strokeWidth={active ? 2.4 : 2} />
+                {active && (
+                  <motion.span
+                    className={styles.mobileActiveIndicator}
+                    layoutId={reduceMotion ? undefined : 'mobile-active-indicator'}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 36 }
+                    }
+                  />
+                )}
+                <motion.span
+                  className={styles.tabIconInner}
+                  initial={false}
+                  animate={reduceMotion ? AT_REST : active ? ICON_MOTION[item.key] : AT_REST}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+                  }
+                >
+                  <Icon size={19} strokeWidth={active ? 2.4 : 2} />
+                </motion.span>
               </span>
               <span className={styles.tabLabel}>{item.label}</span>
             </NavLink>

@@ -1,13 +1,20 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../components/ui/RippleButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft, Snowflake } from 'lucide-react';
+import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft, Snowflake, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/useTheme';
+import {
+  ThemeTogglerButton,
+  ThemeTogglerButtonIcon,
+} from '../../components/ui/ThemeTogglerButton';
+import Tooltip from '../../components/ui/Tooltip';
 import Toast from '../../components/ui/Toast';
 import PreviewPanel from './preview/PreviewPanel';
 import TerminalPanel from './terminal/TerminalPanel';
 import BootScreen from './BootScreen';
 import MissionComplete from './MissionComplete';
+import BossVictory from './BossVictory';
 import TuxCelebration from '../../components/TuxCelebration';
 import { useLinuxVM } from './vm/useLinuxVM';
 import {
@@ -16,6 +23,10 @@ import {
   runValidation,
 } from './vm/missionRunner';
 import styles from './MissionWorkspace.module.css';
+
+// Feedback banner timing: auto-dismiss ~4s, then slide out ~350ms before unmount.
+const FEEDBACK_AUTO_MS = 4000;
+const FEEDBACK_LEAVE_MS = 350;
 
 /**
  * MissionWorkspace — Split view with resizable panes (Instructions on left, Terminal on right).
@@ -27,11 +38,8 @@ export default function MissionWorkspace({
   setCompletedSteps,
   revealedHints,
   totalHints,
-  askTuxUsed,
   onRevealHint,
   isRevealingHint,
-  onAskTux,
-  isAskingTux,
   onRecordFailure,
   onCompleteMission,
   completionResult,
@@ -39,7 +47,7 @@ export default function MissionWorkspace({
   onEnsureValidationNonce,
 }) {
   const navigate = useNavigate();
-  const { theme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const vm = useLinuxVM();
 
   // Desktop Split Pane state (default 45% left, 55% right)
@@ -54,6 +62,7 @@ export default function MissionWorkspace({
   // Validation & Check Feedback State
   const [isChecking, setIsChecking] = useState(false);
   const [checkFeedback, setCheckFeedback] = useState(null);
+  const [feedbackPhase, setFeedbackPhase] = useState('entering');
   const [completionError, setCompletionError] = useState(null);
   const [isRetryingCompletion, setIsRetryingCompletion] = useState(false);
   const [dismissedCelebrationFor, setDismissedCelebrationFor] = useState(null);
@@ -61,9 +70,13 @@ export default function MissionWorkspace({
   // Nonce echoed by the validator's proof file; reused if completion needs a retry.
   const validatedNonceRef = useRef(null);
 
-  const missionStatus = completionResult ? 'completed' : 'active';
+  // Boss Challenges get their own full-screen victory screen. Regular missions
+  // keep the Tux celebration → summary sheet chain.
+  const isBossMission = mission?.type === 'boss';
+  const isMissionCompleted = Boolean(completionResult);
   const showCelebration =
-    missionStatus === 'completed' && dismissedCelebrationFor !== completionResult;
+    !isBossMission && isMissionCompleted && dismissedCelebrationFor !== completionResult;
+  const showBossVictory = isBossMission && isMissionCompleted;
 
   // Streak freeze toast — fired when the server reports a freeze was spent.
   const streakFreezeUsed = Boolean(completionResult?.streakFreezeUsed);
@@ -81,6 +94,18 @@ export default function MissionWorkspace({
     const timer = window.setTimeout(() => setFreezeToast(null), 5000);
     return () => window.clearTimeout(timer);
   }, [freezeToast]);
+
+  // Feedback banner lifecycle: enter → (auto-dismiss) → leaving → unmount.
+  useEffect(() => {
+    if (!checkFeedback) return undefined;
+    setFeedbackPhase('entering');
+    const leaveTimer = window.setTimeout(() => setFeedbackPhase('leaving'), FEEDBACK_AUTO_MS);
+    const clearTimer = window.setTimeout(() => setCheckFeedback(null), FEEDBACK_AUTO_MS + FEEDBACK_LEAVE_MS);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [checkFeedback]);
 
   // Check window width for responsive layout
   useEffect(() => {
@@ -108,7 +133,12 @@ export default function MissionWorkspace({
       return;
     }
 
-    if (mission && (!isEnvInitializedRef.current || initializedMissionIdRef.current !== mission.id)) {
+    if (!mission) {
+      vm.markEnvironmentReady?.();
+      return;
+    }
+
+    if (!isEnvInitializedRef.current || initializedMissionIdRef.current !== mission.id) {
       isEnvInitializedRef.current = true;
       initializedMissionIdRef.current = mission.id;
       initializeMissionEnvironment(vm, mission)
@@ -124,6 +154,9 @@ export default function MissionWorkspace({
         .catch((err) => {
           isEnvInitializedRef.current = false;
           console.error('[MissionWorkspace] Environment setup error:', err);
+        })
+        .finally(() => {
+          vm.markEnvironmentReady?.();
         });
     }
   }, [vm.ready, mission, vm, setCompletedSteps]);
@@ -211,16 +244,18 @@ export default function MissionWorkspace({
         // Find unmet steps
         const totalSteps = mission.steps || [];
         const unmet = totalSteps.filter((s) => !passedSteps.includes(s.id));
+        const failedCheck = validation?.failedCheck;
         const unmetText =
           unmet.length > 0
             ? `Still to complete: "${unmet[0].text}"`
-            : 'Final validation check not yet satisfied. Review the goal instructions.';
+            : failedCheck
+              ? `Final validation check failed: ${failedCheck.command}`
+              : 'Final validation check not yet satisfied. Review the goal instructions.';
 
         setCheckFeedback({
-          type: 'unmet',
+          type: unmet.length > 0 ? 'unmet' : 'error',
           message: unmetText,
         });
-        setTimeout(() => setCheckFeedback(null), 6000);
       }
     } catch (err) {
       console.error('[MissionWorkspace] Check work error:', err);
@@ -228,7 +263,6 @@ export default function MissionWorkspace({
         type: 'error',
         message: 'Could not complete verification. Please check terminal output.',
       });
-      setTimeout(() => setCheckFeedback(null), 5000);
     } finally {
       setIsChecking(false);
     }
@@ -259,7 +293,6 @@ export default function MissionWorkspace({
       type: 'info',
       message: 'Workspace files have been reset to initial state.',
     });
-    setTimeout(() => setCheckFeedback(null), 4000);
   };
 
   const handleNextMission = (nextId) => {
@@ -279,7 +312,7 @@ export default function MissionWorkspace({
 
   return (
     <div
-      className={styles.workspaceRoot}
+      className={`${styles.workspaceRoot} ${showBossVictory ? styles.workspaceConcealed : ''}`}
       data-theme={theme === 'dark' ? 'workspace' : 'workspace-light'}
       ref={containerRef}
       style={{ '--drag-active': isDragging ? '1' : '0' }}
@@ -287,7 +320,7 @@ export default function MissionWorkspace({
       {/* ── Top Navigation Bar ────────────────────────────────────────── */}
       <nav className={styles.topNav} aria-label="Mission workspace navigation">
         <div className={styles.navLeft}>
-          <button
+          <RippleButton
             type="button"
             className={styles.backBtn}
             onClick={() => navigate('/dashboard')}
@@ -295,7 +328,7 @@ export default function MissionWorkspace({
           >
             <ArrowLeft size={16} />
             <span>Path</span>
-          </button>
+          </RippleButton>
           <span className={styles.navDivider}>/</span>
           <span className={styles.navWorld}>
             World {mission?.worldOrderIndex || 1}
@@ -307,24 +340,48 @@ export default function MissionWorkspace({
         {/* Mobile View Toggle */}
         {isMobile && (
           <div className={styles.mobileToggle}>
-            <button
+            <RippleButton
               type="button"
               className={`${styles.toggleBtn} ${mobileTab === 'preview' ? styles.active : ''}`}
               onClick={() => setMobileTab('preview')}
             >
               <BookOpen size={13} />
               <span>Task</span>
-            </button>
-            <button
+            </RippleButton>
+            <RippleButton
               type="button"
               className={`${styles.toggleBtn} ${mobileTab === 'terminal' ? styles.active : ''}`}
               onClick={() => setMobileTab('terminal')}
             >
               <Monitor size={13} />
               <span>Terminal</span>
-            </button>
+            </RippleButton>
           </div>
         )}
+
+        {/* Theme toggle — top-right of the page header, opposite the breadcrumb */}
+        <div className={styles.topNavRight}>
+          <Tooltip
+            label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            placement="bottom"
+          >
+            <ThemeTogglerButton
+              theme={theme}
+              resolvedTheme={theme}
+              setTheme={setTheme}
+              modes={['light', 'dark']}
+              size="lg"
+              className={styles.topNavThemeToggle}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={theme === 'dark'}
+            >
+              <ThemeTogglerButtonIcon
+                light={<Sun size={18} aria-hidden="true" />}
+                dark={<Moon size={18} aria-hidden="true" />}
+              />
+            </ThemeTogglerButton>
+          </Tooltip>
+        </div>
       </nav>
 
       {/* ── Mobile Notice Banner ──────────────────────────────────────── */}
@@ -336,8 +393,11 @@ export default function MissionWorkspace({
       )}
 
       {/* ── Feedback Banner ───────────────────────────────────────────── */}
-      {checkFeedback && (
-        <div className={`${styles.feedbackBanner} ${styles[checkFeedback.type]}`}>
+      {checkFeedback && (feedbackPhase === 'entering' || feedbackPhase === 'leaving') && (
+        <div
+          className={`${styles.feedbackBanner} ${styles[checkFeedback.type]}`}
+          data-phase={feedbackPhase}
+        >
           <AlertCircle size={15} />
           <span>{checkFeedback.message}</span>
         </div>
@@ -355,11 +415,8 @@ export default function MissionWorkspace({
             completedSteps={completedSteps}
             revealedHints={revealedHints}
             totalHints={totalHints}
-            askTuxUsed={askTuxUsed}
             onRevealHint={onRevealHint}
             isRevealingHint={isRevealingHint}
-            onAskTux={onAskTux}
-            isAskingTux={isAskingTux}
             vm={vm}
           />
         </div>
@@ -407,12 +464,17 @@ export default function MissionWorkspace({
         />
       )}
 
-      {completionResult && !showCelebration && (
+      {completionResult && !showCelebration && !isBossMission && (
         <MissionComplete
           result={completionResult}
           mission={mission}
           onNextMission={handleNextMission}
         />
+      )}
+
+      {/* ── Boss Victory — dedicated cinematic reward, no Tux, no sheet ── */}
+      {showBossVictory && (
+        <BossVictory result={completionResult} mission={mission} />
       )}
 
       {/* ── Streak Freeze Toast ───────────────────────────────────────── */}
@@ -448,21 +510,21 @@ export default function MissionWorkspace({
               <strong>{completionError}</strong>
             </p>
             <div className={styles.errorActions}>
-              <button
+              <RippleButton
                 type="button"
                 className={styles.retryBtn}
                 onClick={handleRetryCompletion}
                 disabled={isRetryingCompletion}
               >
                 {isRetryingCompletion ? 'Retrying…' : 'Retry Completion'}
-              </button>
-              <button
+              </RippleButton>
+              <RippleButton
                 type="button"
                 className={styles.dismissBtn}
                 onClick={() => setCompletionError(null)}
               >
                 Dismiss
-              </button>
+              </RippleButton>
             </div>
           </div>
         </div>

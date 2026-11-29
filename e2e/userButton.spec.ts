@@ -56,12 +56,12 @@ test('Test 5: Popover closes when clicking outside', async ({ page }) => {
 
 test('Test 6: Sidebar omits Profile and Settings tabs while popover retains them', async ({ page }) => {
   const sidebarNav = page.getByRole('complementary', { name: 'Main navigation' }).locator('nav');
-  await expect(sidebarNav.getByRole('link')).toHaveCount(5);
+  await expect(sidebarNav.getByRole('link')).toHaveCount(6);
   await expect(sidebarNav.getByRole('link', { name: 'Profile' })).toHaveCount(0);
   await expect(sidebarNav.getByRole('link', { name: 'Settings' })).toHaveCount(0);
 
   const mobileNav = page.locator('nav[aria-label="Mobile navigation"]');
-  await expect(mobileNav.locator('a')).toHaveCount(5);
+  await expect(mobileNav.locator('a')).toHaveCount(6);
   await expect(mobileNav.locator('a[aria-label="Profile"]')).toHaveCount(0);
   await expect(mobileNav.locator('a[aria-label="Settings"]')).toHaveCount(0);
 

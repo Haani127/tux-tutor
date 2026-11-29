@@ -1,3 +1,4 @@
+import RippleButton from './RippleButton';
 import { X } from 'lucide-react';
 import styles from './Toast.module.css';
 
@@ -31,14 +32,14 @@ export default function Toast({
         {children && <p className={styles.message}>{children}</p>}
       </div>
       {onDismiss && (
-        <button
+        <RippleButton
           type="button"
           className={styles.dismiss}
           onClick={onDismiss}
           aria-label="Dismiss notification"
         >
           <X size={14} aria-hidden="true" />
-        </button>
+        </RippleButton>
       )}
     </div>
   );
