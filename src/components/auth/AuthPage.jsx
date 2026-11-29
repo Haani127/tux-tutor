@@ -1,4 +1,11 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../ui/RippleButton';
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+    REGEXP_ONLY_DIGITS,
+} from '../ui/input-otp';
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import {
@@ -12,6 +19,7 @@ import {
     Info,
     SquareChevronRight,
 } from "lucide-react"
+import Spinner from '../ui/Spinner';
 import TuxModel from "../TuxModel"
 import { setStoredToken } from "../../utils/auth"
 import { API_BASE } from "../../utils/api"
@@ -22,16 +30,6 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PASSWORD_RULES = [
     { id: "length", label: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
 ]
-
-function CrimsonSpinner({ size = 16, color = "currentColor" }) {
-    return (
-        <span
-            className="apple-spinner"
-            style={{ width: size, height: size, borderTopColor: color }}
-            aria-hidden="true"
-        />
-    )
-}
 
 function GoogleLogo({ size = 18 }) {
     return (
@@ -63,88 +61,49 @@ function GoogleLogo({ size = 18 }) {
 }
 
 function SixBoxOTP({ value = "", onChange, onComplete, disabled }) {
-    const inputsRef = useRef([])
-    const chars = value.split("").slice(0, 6)
-    while (chars.length < 6) chars.push("")
-
-    const handleChange = (e, idx) => {
-        const val = e.target.value.replace(/\D/g, "")
-        if (!val) {
-            const next = [...chars]
-            next[idx] = ""
-            onChange(next.join(""))
-            return
-        }
-
-        const char = val[val.length - 1]
-        const next = [...chars]
-        next[idx] = char
-        const newCode = next.join("")
-        onChange(newCode)
-
-        if (idx < 5) {
-            inputsRef.current[idx + 1]?.focus()
-        }
-
-        if (newCode.length === 6 && onComplete) {
-            onComplete(newCode)
-        }
-    }
-
-    const handleKeyDown = (e, idx) => {
-        if (e.key === "Backspace") {
-            if (!chars[idx] && idx > 0) {
-                e.preventDefault()
-                const next = [...chars]
-                next[idx - 1] = ""
-                onChange(next.join(""))
-                inputsRef.current[idx - 1]?.focus()
-            }
-        } else if (e.key === "ArrowLeft" && idx > 0) {
-            e.preventDefault()
-            inputsRef.current[idx - 1]?.focus()
-        } else if (e.key === "ArrowRight" && idx < 5) {
-            e.preventDefault()
-            inputsRef.current[idx + 1]?.focus()
-        } else if (e.key === "Enter") {
-            e.preventDefault()
-            if (value.length === 6 && onComplete) {
-                onComplete(value)
-            }
-        }
-    }
-
-    const handlePaste = (e) => {
-        e.preventDefault()
-        const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6)
-        if (!pasted) return
-        onChange(pasted)
-        const targetIdx = Math.min(pasted.length, 5)
-        inputsRef.current[targetIdx]?.focus()
-        if (pasted.length === 6 && onComplete) {
-            onComplete(pasted)
-        }
+    // Animate UI's OTPInput keeps typing, paste, autofill, Backspace and arrow
+    // navigation in one input; only the controlled state wiring stays here.
+    const handleChange = (code) => {
+        const digits = String(code ?? "").replace(/\D/g, "").slice(0, 6)
+        onChange(digits)
+        if (digits.length === 6 && onComplete) onComplete(digits)
     }
 
     return (
-        <div className="otp-six-grid" onPaste={handlePaste}>
-            {[0, 1, 2, 3, 4, 5].map((idx) => (
-                <input
-                    key={idx}
-                    ref={(el) => (inputsRef.current[idx] = el)}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={1}
-                    value={chars[idx]}
-                    disabled={disabled}
-                    onChange={(e) => handleChange(e, idx)}
-                    onKeyDown={(e) => handleKeyDown(e, idx)}
-                    className="otp-single-box"
-                    aria-label={`Digit ${idx + 1}`}
-                />
-            ))}
-        </div>
+        <InputOTP
+            value={value}
+            onChange={handleChange}
+            onKeyDown={(event) => {
+                if (event.key === "Enter" && value.length === 6 && onComplete) {
+                    event.preventDefault()
+                    onComplete(value)
+                }
+            }}
+            maxLength={6}
+            pattern={REGEXP_ONLY_DIGITS}
+            pasteTransformer={(pasted) => String(pasted ?? "").replace(/\D/g, "").slice(0, 6)}
+            onPasteCapture={(event) => {
+                const pasted = (event.clipboardData?.getData("text/plain") ?? "")
+                    .replace(/\D/g, "")
+                    .slice(0, 6)
+                if (pasted.length === 6) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    onChange(pasted)
+                    if (onComplete) onComplete(pasted)
+                }
+            }}
+            disabled={disabled}
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            aria-label="One-time password"
+        >
+            <InputOTPGroup>
+                {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <InputOTPSlot key={idx} index={idx} />
+                ))}
+            </InputOTPGroup>
+        </InputOTP>
     )
 }
 
@@ -756,7 +715,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
                                             {error.includes("Google") && (
-                                                <button
+                                                <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
                                                     style={{
@@ -776,7 +735,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 >
                                                     <span>Sign in with Google now</span>
                                                     <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                                </button>
+                                                </RippleButton>
                                             )}
                                         </div>
                                     )}
@@ -827,14 +786,14 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                             <label htmlFor="login-password" className="apple-label">
                                                                 Password
                                                             </label>
-                                                            <button
+                                                            <RippleButton
                                                                 type="button"
                                                                 onClick={handleForgotPassword}
                                                                 disabled={isSendingReset || loading}
                                                                 className="apple-link apple-caption"
                                                             >
                                                                 {isSendingReset ? "Sending link..." : "Forgot password?"}
-                                                            </button>
+                                                            </RippleButton>
                                                         </div>
                                                         <div className="apple-input-container">
                                                             <input
@@ -852,10 +811,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 className="apple-input has-toggle"
                                                                 disabled={loading || isSuccess}
                                                             />
-                                                            <button
+                                                            <RippleButton
                                                                 type="button"
                                                                 onClick={() => setShowPassword(!showPassword)}
-                                                                className="apple-password-toggle"
+                                                                useCssPosition className="apple-password-toggle"
                                                                 aria-label={showPassword ? "Hide password" : "Show password"}
                                                             >
                                                                 {showPassword ? (
@@ -863,14 +822,14 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 ) : (
                                                                     <Eye size={18} strokeWidth={2} />
                                                                 )}
-                                                            </button>
+                                                            </RippleButton>
                                                         </div>
                                                     </div>
                                                 </motion.div>
                                             )}
                                         </AnimatePresence>
 
-                                        <button
+                                        <RippleButton
                                             type="submit"
                                             disabled={loading || isSuccess}
                                             className="apple-btn-primary full-width"
@@ -882,7 +841,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 </>
                                             ) : loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
+                                                    <Spinner size="sm" inherit />
                                                     <span>Signing in...</span>
                                                 </>
                                             ) : isSuccess ? (
@@ -890,7 +849,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             ) : (
                                                 "Sign In"
                                             )}
-                                        </button>
+                                        </RippleButton>
 
                                         {/* Divider with "OR" */}
                                         <div className="apple-auth-divider" role="separator" aria-label="or">
@@ -900,7 +859,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         </div>
 
                                         {/* Continue with Google */}
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={handleGoogleSignIn}
                                             disabled={loading || isSuccess || isGoogleLoading}
@@ -909,7 +868,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {isGoogleLoading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="var(--color-text-secondary)" />
+                                                    <Spinner size="sm" inherit />
                                                     <span>Connecting to Google...</span>
                                                 </>
                                             ) : (
@@ -918,19 +877,19 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     <span>Continue with Google</span>
                                                 </>
                                             )}
-                                        </button>
+                                        </RippleButton>
                                     </form>
 
                                     <div className="apple-card-footer">
                                         <span className="apple-caption">Don’t have an account?</span>{" "}
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={() => handleSwitchMode("signup")}
                                             className="apple-link apple-caption"
                                         >
                                             <span>Sign up for free</span>
                                             <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                        </button>
+                                        </RippleButton>
                                     </div>
                                 </motion.div>
                             )}
@@ -959,7 +918,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
                                             {error.includes("Google") && (
-                                                <button
+                                                <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
                                                     style={{
@@ -979,7 +938,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 >
                                                     <span>Sign in with Google now</span>
                                                     <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                                </button>
+                                                </RippleButton>
                                             )}
                                         </div>
                                     )}
@@ -987,7 +946,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                     {emailExistsState === "EXISTS" && (
                                         <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: '-6px 0 10px 2px', lineHeight: '1.5' }}>
                                             This email is already registered.{" "}
-                                            <button
+                                            <RippleButton
                                                 type="button"
                                                 onClick={() => {
                                                     setMode("login")
@@ -998,7 +957,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--color-accent)', fontSize: '12.5px', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '2px' }}
                                             >
                                                 Sign in instead?
-                                            </button>
+                                            </RippleButton>
                                         </p>
                                     )}
 
@@ -1010,7 +969,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <strong style={{ fontWeight: 600 }}>Verification pending</strong>
                                                 <span className="apple-caption">This email has not finished verification yet.</span>
                                             </div>
-                                            <button
+                                            <RippleButton
                                                 type="button"
                                                 onClick={handleResumeVerification}
                                                 className="apple-btn-primary apple-caption"
@@ -1018,7 +977,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             >
                                                 <span>Verify Now</span>
                                                 <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                            </button>
+                                            </RippleButton>
                                         </div>
                                     )}
 
@@ -1052,7 +1011,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 />
                                                 {isCheckingEmail && (
                                                     <div className="apple-input-addon">
-                                                        <CrimsonSpinner size={14} color="var(--color-text-secondary)" />
+                                                        <Spinner size="xs" inherit />
                                                     </div>
                                                 )}
                                             </div>
@@ -1088,10 +1047,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 className="apple-input has-toggle"
                                                                 disabled={loading}
                                                             />
-                                                            <button
+                                                            <RippleButton
                                                                 type="button"
                                                                 onClick={() => setShowPassword(!showPassword)}
-                                                                className="apple-password-toggle"
+                                                                useCssPosition className="apple-password-toggle"
                                                                 aria-label={showPassword ? "Hide password" : "Show password"}
                                                             >
                                                                 {showPassword ? (
@@ -1099,7 +1058,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 ) : (
                                                                     <Eye size={18} strokeWidth={2} />
                                                                 )}
-                                                            </button>
+                                                            </RippleButton>
                                                         </div>
 
                                                         {/* Apple-Style Strength Indicator Bar */}
@@ -1151,7 +1110,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             )}
                                         </AnimatePresence>
 
-                                        <button
+                                        <RippleButton
                                             type="submit"
                                             disabled={loading || isCheckingEmail}
                                             className="apple-btn-primary full-width"
@@ -1159,7 +1118,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             {!showPasswordField ? (
                                                 isCheckingEmail ? (
                                                     <>
-                                                        <CrimsonSpinner size={16} color="var(--color-on-accent)" />
+                                                        <Spinner size="sm" inherit />
                                                         <span>Checking email...</span>
                                                     </>
                                                 ) : (
@@ -1170,13 +1129,13 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 )
                                             ) : loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
+                                                    <Spinner size="sm" inherit />
                                                     <span>Creating account...</span>
                                                 </>
                                             ) : (
                                                 "Create account"
                                             )}
-                                        </button>
+                                        </RippleButton>
 
                                         {/* Divider with "OR" */}
                                         <div className="apple-auth-divider" role="separator" aria-label="or">
@@ -1186,7 +1145,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         </div>
 
                                         {/* Continue with Google */}
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={handleGoogleSignIn}
                                             disabled={loading || isCheckingEmail || isGoogleLoading}
@@ -1195,7 +1154,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {isGoogleLoading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="var(--color-text-secondary)" />
+                                                    <Spinner size="sm" inherit />
                                                     <span>Connecting to Google...</span>
                                                 </>
                                             ) : (
@@ -1204,19 +1163,19 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     <span>Continue with Google</span>
                                                 </>
                                             )}
-                                        </button>
+                                        </RippleButton>
                                     </form>
 
                                     <div className="apple-card-footer">
                                         <span className="apple-caption">Already have an account?</span>{" "}
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={() => handleSwitchMode("login")}
                                             className="apple-link apple-caption"
                                         >
                                             <span>Sign in</span>
                                             <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                        </button>
+                                        </RippleButton>
                                     </div>
                                 </motion.div>
                             )}
@@ -1246,7 +1205,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
                                             {error.includes("Google") && (
-                                                <button
+                                                <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
                                                     style={{
@@ -1266,7 +1225,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 >
                                                     <span>Sign in with Google now</span>
                                                     <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                                </button>
+                                                </RippleButton>
                                             )}
                                         </div>
                                     )}
@@ -1293,7 +1252,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     Resend code in {formatCooldown(resendCountdown)}
                                                 </span>
                                             ) : (
-                                                <button
+                                                <RippleButton
                                                     type="button"
                                                     onClick={handleResendCode}
                                                     disabled={loading || isSuccess}
@@ -1301,11 +1260,11 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 >
                                                     <span>Resend verification code</span>
                                                     <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-                                                </button>
+                                                </RippleButton>
                                             )}
                                         </div>
 
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={() => handleVerifyOtpSubmit(otpCode)}
                                             disabled={loading || isSuccess || otpCode.length < 6}
@@ -1313,7 +1272,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                         >
                                             {loading ? (
                                                 <>
-                                                    <CrimsonSpinner size={16} color="var(--color-on-accent)" />
+                                                    <Spinner size="sm" inherit />
                                                     <span>Verifying...</span>
                                                 </>
                                             ) : isSuccess ? (
@@ -1324,18 +1283,18 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             ) : (
                                                 "Verify email"
                                             )}
-                                        </button>
+                                        </RippleButton>
                                     </div>
 
                                     <div className="apple-card-footer">
-                                        <button
+                                        <RippleButton
                                             type="button"
                                             onClick={() => handleSwitchMode("login")}
                                             className="apple-link apple-caption"
                                         >
                                             <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
                                             <span>Back to sign in</span>
-                                        </button>
+                                        </RippleButton>
                                     </div>
                                 </motion.div>
                             )}
@@ -1705,7 +1664,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
 
                 .apple-input.has-toggle {
-                    padding-right: 44px;
+                    padding-right: 56px;
                 }
 
                 .apple-input.has-addon {
@@ -1714,21 +1673,33 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
                 .apple-password-toggle {
                     position: absolute;
-                    right: 14px;
+                    right: 10px;
                     top: 50%;
-                    transform: translateY(-50%);
+                    /* Motion writes an inline transform on ripple buttons, so
+                       use the independent translate property for centering. */
+                    translate: 0 -50%;
                     background: transparent;
                     border: none;
+                    border-radius: var(--radius-sm);
                     cursor: pointer;
                     color: var(--color-text-secondary);
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 4px;
+                    min-width: 38px;
+                    min-height: 38px;
+                    padding: 8px;
+                    transition: color var(--duration-fast) var(--ease-apple);
                 }
 
                 .apple-password-toggle:hover {
                     color: var(--color-text-primary);
+                }
+
+                .apple-password-toggle:focus-visible {
+                    outline: none;
+                    color: var(--color-text-primary);
+                    box-shadow: 0 0 0 3px var(--color-accent-glow);
                 }
 
                 .apple-input-addon {
@@ -2076,18 +2047,6 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                     display: flex;
                     justify-content: center;
                     margin: 4px 0 10px 0;
-                }
-
-                /* Spinner */
-                .apple-spinner {
-                    display: inline-block;
-                    border: 2px solid var(--color-accent-glow);
-                    border-radius: 50%;
-                    animation: apple-spin 0.65s linear infinite;
-                }
-
-                @keyframes apple-spin {
-                    to { transform: rotate(360deg); }
                 }
 
                 /* Responsive Breakpoints */

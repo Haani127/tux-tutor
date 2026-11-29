@@ -58,6 +58,30 @@ export default function TerminalPanel({
     };
   }, [vm, termRef]);
 
+  // Reset the emulator alongside the workspace: xterm keeps its own buffer
+  // and scrollback, which the shell's filesystem reset never touches.
+  const handleResetMission = async () => {
+    await onResetMission?.();
+
+    const term = termRef.current;
+    if (term) {
+      // CSI 2 J clears the visible screen, CSI 3 J clears scrollback, and
+      // CSI H returns the cursor home. term.clear() drops xterm's buffer too.
+      term.clear();
+      term.write('\x1b[2J\x1b[3J\x1b[H');
+      term.scrollToTop();
+
+      // Keep the existing shell session and ask it for a fresh prompt.
+      vm.sendTerminalInput?.('\r');
+      term.focus();
+      requestAnimationFrame(() => term.scrollToBottom());
+    }
+
+    outputTailRef.current = '';
+    lastShownRef.current.clear();
+    setTip(null);
+  };
+
   // Handle keyboard focus escape mechanism (Section 11 Accessibility)
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -75,7 +99,7 @@ export default function TerminalPanel({
         vm={vm}
         mission={mission}
         onCheckWork={onCheckWork}
-        onResetMission={onResetMission}
+        onResetMission={handleResetMission}
         onUploadSuccess={onUploadSuccess}
         isChecking={isChecking}
       />

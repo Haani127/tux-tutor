@@ -6,7 +6,8 @@ import {
   useState,
 } from 'react';
 import { UserProgressContext } from './userProgressStore';
-import { clearStoredAuth, getStoredToken } from '../utils/auth';
+import { getStoredToken } from '../utils/auth';
+import { apiFetch } from '../utils/apiClient';
 import {
   applyCompletionToDashboard,
   applyCompletionToUser,
@@ -17,7 +18,6 @@ import {
   isMissionCompletedInWorlds,
   mergeDefined,
 } from '../utils/progressState';
-import { API_BASE } from '../utils/api';
 
 /**
  * UserProgressProvider — single global source of truth for user XP, level,
@@ -37,6 +37,9 @@ export function UserProgressProvider({
   const requestSeqRef = useRef(0);
   const inFlightRef = useRef(null);
   const lastFetchedAtRef = useRef(0);
+  // Backoff for automatic refreshes while the API is unreachable, so several
+  // mounted consumers don't each fire a failing request on every render.
+  const lastFailedAtRef = useRef(0);
   const stateRef = useRef({ dashboardData, currentUser });
 
   useEffect(() => {
@@ -67,24 +70,8 @@ export function UserProgressProvider({
 
       const fetchPromise = (async () => {
         try {
-          const res = await fetch(`${API_BASE}/api/dashboard`, {
-            cache: 'no-store',
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
+          const json = await apiFetch('/api/dashboard');
 
-          if (!res.ok) {
-            if (res.status === 401 && !silent) {
-              clearStoredAuth();
-            }
-            const body = await res.json().catch(() => ({}));
-            throw new Error(
-              body.error || `Server responded with ${res.status} ${res.statusText}`
-            );
-          }
-
-          const json = await res.json();
           if (reqId !== requestSeqRef.current) {
             return json;
           }
@@ -114,6 +101,12 @@ export function UserProgressProvider({
           if (reqId !== requestSeqRef.current) {
             return null;
           }
+          // A 401 already cleared the session and sent the user to sign-in;
+          // it is an expected outcome, not a progress-sync failure.
+          if (err?.status === 401) {
+            return null;
+          }
+          lastFailedAtRef.current = Date.now();
           console.error('[UserProgressContext] Failed to refresh progress:', err);
           if (!silent) {
             setError(err.message || 'Failed to connect to the learning server.');
@@ -149,9 +142,15 @@ export function UserProgressProvider({
     async (maxAgeMs = 5000) => {
       const token = getStoredToken();
       if (!token || !stateRef.current.dashboardData) {
+        // A failed request just happened — don't let every mounted consumer
+        // retry immediately. Explicit refetches still bypass this backoff.
+        if (Date.now() - lastFailedAtRef.current < 10000) return null;
         return refreshUserProgress();
       }
       if (Date.now() - lastFetchedAtRef.current > maxAgeMs) {
+        if (Date.now() - lastFailedAtRef.current < 10000) {
+          return stateRef.current.dashboardData;
+        }
         return refreshUserProgress({ silent: true });
       }
       return stateRef.current.dashboardData;

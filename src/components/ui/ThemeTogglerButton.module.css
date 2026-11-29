@@ -1,0 +1,79 @@
+/* Animate UI theme toggler button — styled with the app's crimson accent. */
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0;
+  background-color: transparent;
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    border-color var(--duration-fast) var(--ease-apple),
+    color var(--duration-fast) var(--ease-apple),
+    box-shadow var(--duration-fast) var(--ease-apple);
+}
+
+.root:hover {
+  background-color: var(--color-accent-muted);
+  border-color: var(--color-accent-border);
+}
+
+.root:active {
+  background-color: var(--color-accent-wash);
+}
+
+.root:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-glow);
+}
+
+.default {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+}
+
+.sm {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+}
+
+.lg {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+}
+
+/* Overlapping layers let the outgoing and incoming icons turn together. */
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.iconLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconLayer svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+}

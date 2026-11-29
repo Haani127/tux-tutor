@@ -3,7 +3,7 @@ import styles from './Badge.module.css';
 /**
  * Badge / Pill — small rounded status chip.
  *
- * @param {'neutral'|'accent'|'gold'|'success'|'warning'|'outline'} [tone='neutral']
+ * @param {'neutral'|'accent'|'gold'|'blue'|'success'|'warning'|'outline'} [tone='neutral']
  * @param {React.ComponentType} [icon] — lucide icon
  */
 export default function Badge({

@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from "./ui/RippleButton";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { ChevronUp } from "lucide-react";
@@ -122,7 +123,7 @@ export function UserButton({
 
   return (
     <>
-      <button
+      <RippleButton
         ref={triggerRef}
         type="button"
         onClick={toggleOpen}
@@ -198,7 +199,7 @@ export function UserButton({
         </div>
 
         <ChevronUpIcon isOpen={isOpen} />
-      </button>
+      </RippleButton>
 
       {/* Portal-rendered popover */}
       {isOpen &&

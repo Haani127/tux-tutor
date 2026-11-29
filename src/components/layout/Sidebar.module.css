@@ -115,6 +115,7 @@
   box-sizing: border-box;
   text-align: left;
   position: relative;
+  isolation: isolate;
   transition:
     background-color var(--duration-fast) var(--ease-apple),
     color var(--duration-fast) var(--ease-apple),
@@ -135,18 +136,42 @@
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
-.navItemActive {
+/* Sliding active surface. Motion moves this between nav rows via layoutId;
+   the row keeps its original size and colours. */
+.activeIndicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background-color: var(--color-accent-muted);
+  pointer-events: none;
+}
+
+.activeIndicator::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  transform: translateY(-50%);
+}
+
+.navItemActive {
   color: var(--color-accent);
   font-weight: var(--weight-semibold);
 }
 
 .navItemActive:hover {
-  background-color: var(--color-accent-muted);
+  background-color: transparent;
   color: var(--color-accent);
 }
 
 .navIcon {
+  position: relative;
+  z-index: 1;
   color: var(--color-text-muted);
   display: flex;
   align-items: center;
@@ -157,8 +182,16 @@
   transition: color var(--duration-fast) var(--ease-apple);
 }
 
+.navIcon svg {
+  transition: transform var(--duration-normal) var(--ease-apple);
+}
+
 .navItem:hover .navIcon {
   color: var(--color-text-secondary);
+}
+
+.navItem:hover .navIcon svg {
+  transform: scale(1.08);
 }
 
 .navItemActive .navIcon {
@@ -166,6 +199,8 @@
 }
 
 .navLabel {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -175,6 +210,8 @@
 
 /* ── Notification Badges ──────────────────────────────────────────────── */
 .badge {
+  position: relative;
+  z-index: 1;
   background-color: var(--color-accent);
   color: var(--color-on-accent);
   font-size: var(--text-xs);
@@ -204,7 +241,7 @@
   flex-shrink: 0;
 }
 
-.popoverTheme > button {
+.popoverTheme button {
   width: 100%;
   justify-content: flex-start;
   border-radius: var(--radius-sm);
@@ -280,7 +317,7 @@
 .userLevel {
   font-size: 11.5px;
   font-weight: var(--weight-medium);
-  color: var(--color-text-secondary);
+  color: var(--color-level-xp);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -342,7 +379,7 @@
   justify-content: space-between;
   margin-top: var(--space-1);
   font-size: 11.5px;
-  color: var(--color-gold-text);
+  color: var(--color-level-xp);
   font-weight: var(--weight-semibold);
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -460,13 +497,39 @@
 }
 
 .tabIcon {
-  display: flex;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 34px;
   height: 26px;
   border-radius: var(--radius-pill);
-  transition: background-color var(--duration-fast) var(--ease-apple);
+}
+
+.tabIconInner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabIconInner svg {
+  transition: transform var(--duration-normal) var(--ease-apple);
+}
+
+.tab:hover .tabIconInner svg {
+  transform: scale(1.08);
+}
+
+.mobileActiveIndicator {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background-color: var(--color-accent-muted);
+  pointer-events: none;
 }
 
 .tabLabel {
@@ -480,7 +543,6 @@
 }
 
 .tabActive .tabIcon {
-  background-color: var(--color-accent-muted);
   color: var(--color-accent);
 }
 
@@ -501,6 +563,16 @@
   }
 
   .navItem:active {
+    transform: none;
+  }
+
+  .navIcon svg,
+  .tabIconInner svg {
+    transition: none;
+  }
+
+  .navItem:hover .navIcon svg,
+  .tab:hover .tabIconInner svg {
     transform: none;
   }
 }

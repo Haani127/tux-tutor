@@ -1,3 +1,4 @@
+import RippleButton from '../../components/ui/RippleButton';
 import { useNavigate } from 'react-router-dom';
 import { Home, LogIn, TerminalSquare, Compass } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
@@ -36,33 +37,33 @@ export default function NotFoundPage() {
         </p>
         <div className={styles.statusActions}>
           {currentUser ? (
-            <button
+            <RippleButton
               type="button"
               className={styles.primaryAction}
               onClick={() => navigate('/dashboard')}
             >
               <Home size={15} aria-hidden="true" />
               Back to Dashboard
-            </button>
+            </RippleButton>
           ) : (
-            <button
+            <RippleButton
               type="button"
               className={styles.primaryAction}
               onClick={() => navigate('/login', { replace: true })}
             >
               <LogIn size={15} aria-hidden="true" />
               Go to Login
-            </button>
+            </RippleButton>
           )}
           {currentUser && (
-            <button
+            <RippleButton
               type="button"
               className={styles.secondaryAction}
               onClick={() => navigate('/missions/1')}
             >
               <TerminalSquare size={15} aria-hidden="true" />
               Start a mission
-            </button>
+            </RippleButton>
           )}
         </div>
         <p className={styles.statusHint}>

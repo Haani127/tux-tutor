@@ -1,4 +1,6 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../components/ui/RippleButton';
+import Tooltip from '../../components/ui/Tooltip';
 import AppShell from '../../components/layout/AppShell';
 import CountUp from '../../components/reactbits/CountUp';
 import { levelTitle } from '../../utils/levels';
@@ -42,23 +44,19 @@ function enterDelay(ms) {
 /* ── period filter ────────────────────────────────────────────────────── */
 
 /** A visibly unavailable period plus its hover/focus explanation. */
-function DisabledPeriod({ id, label, hint }) {
+function DisabledPeriod({ label, hint }) {
   return (
-    <span className={styles.segmentWrap} title={hint}>
-      <button
+    <Tooltip label={hint} className={styles.segmentWrap}>
+      <RippleButton
         type="button"
         className={styles.segment}
         disabled
         aria-pressed="false"
         aria-label={`${label} — ${hint}`}
-        aria-describedby={id}
       >
         {label}
-      </button>
-      <span id={id} role="tooltip" className={styles.tooltip}>
-        {hint}
-      </span>
-    </span>
+      </RippleButton>
+    </Tooltip>
   );
 }
 
@@ -69,22 +67,20 @@ function DisabledPeriod({ id, label, hint }) {
 function PeriodControl() {
   return (
     <div className={styles.segmented} role="group" aria-label="Ranking period">
-      <button
+      <RippleButton
         type="button"
         className={`${styles.segment} ${styles.segmentActive}`}
         aria-pressed="true"
       >
         All time
-      </button>
+      </RippleButton>
 
       <DisabledPeriod
-        id="period-week-hint"
         label="This week"
         hint="Weekly XP isn’t tracked yet"
       />
 
       <DisabledPeriod
-        id="period-month-hint"
         label="This month"
         hint="Monthly XP isn’t tracked yet"
       />
@@ -314,14 +310,14 @@ export default function RankingPage() {
             </span>
             <h2 className={styles.stateTitle}>Leaderboard unavailable</h2>
             <p className={styles.stateText}>{error}</p>
-            <button
+            <RippleButton
               type="button"
               className={styles.retryButton}
               onClick={refetch}
             >
               <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
               Try again
-            </button>
+            </RippleButton>
           </div>
         )}
 

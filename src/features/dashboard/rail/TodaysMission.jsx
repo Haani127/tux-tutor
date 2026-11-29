@@ -151,7 +151,7 @@ export default function TodaysMission({
       {/* ── Metadata Tags: Module, Difficulty, Done Status ── */}
       <div className={styles.metaRow}>
         <Badge tone="neutral" className={styles.moduleTag}>{moduleLabel}</Badge>
-        <Badge tone={diffInfo.tone}>{diffInfo.label}</Badge>
+        <Badge tone="blue">{diffInfo.label}</Badge>
         {isCompleted && (
           <Badge tone="success" icon={CheckCircle2}>Done</Badge>
         )}

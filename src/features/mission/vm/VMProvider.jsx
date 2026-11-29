@@ -226,10 +226,14 @@ export function VMProvider({ children, missionId }) {
   const bootPromiseRef = useRef(null);
   const shouldResetOnNextBootRef = useRef(false);
   const shellSessionIdRef = useRef(0);
+  // The interactive shell waits for mission setup so its first prompt is not
+  // swallowed by the silent command output collector.
+  const environmentReadyRef = useRef(false);
+  const pendingShellRef = useRef(null);
   const isAliveRef = useRef(true);
   const textDecoderRef = useRef(new TextDecoder('utf-8'));
   const textEncoderRef = useRef(new TextEncoder());
-  // Recent terminal commands, shared with the Ask Tux tab.
+  // Recent terminal commands — sudo commands are tracked for server-side audit.
   const commandHistory = useMemo(
     () => createCommandHistory(10, (command) => {
       if (!/^\s*sudo(?:\s|$)/i.test(command)) return;
@@ -310,6 +314,14 @@ export function VMProvider({ children, missionId }) {
     })();
   }, []);
 
+  const markEnvironmentReady = useCallback(() => {
+    environmentReadyRef.current = true;
+    const pending = pendingShellRef.current;
+    if (!pending) return;
+    pendingShellRef.current = null;
+    startInteractiveShellLoop(pending.cx, pending.sessionId);
+  }, [startInteractiveShellLoop]);
+
   const bootVM = useCallback(
     async (options = {}) => {
       if (cxRef.current && !options?.forceResetOverlay) {
@@ -331,6 +343,8 @@ export function VMProvider({ children, missionId }) {
       const runBoot = (async () => {
         setIsBooting(true);
         setBootError(null);
+        environmentReadyRef.current = false;
+        pendingShellRef.current = null;
         setBootProgress('Verifying security environment...');
 
         try {
@@ -381,7 +395,11 @@ export function VMProvider({ children, missionId }) {
           setIsReady(true);
           setIsBooting(false);
 
-          startInteractiveShellLoop(cx, sessionId);
+          if (environmentReadyRef.current) {
+            startInteractiveShellLoop(cx, sessionId);
+          } else {
+            pendingShellRef.current = { cx, sessionId };
+          }
         } catch (err) {
           console.error('[CheerpX] Boot failed:', err);
           shouldResetOnNextBootRef.current = FATAL_LIB_ERROR_RE.test(err?.message || '');
@@ -418,8 +436,8 @@ export function VMProvider({ children, missionId }) {
     }
 
     const disposable = term.onData((data) => {
-      // Record keystrokes first so Ask Tux sees the command even if the shell
-      // is momentarily unavailable.
+      // Record keystrokes first so committed commands are tracked even if the
+      // shell is momentarily unavailable.
       commandHistory.handleInput(data);
       if (cxReadFuncRef.current) {
         const encoded = textEncoderRef.current.encode(data);
@@ -437,9 +455,19 @@ export function VMProvider({ children, missionId }) {
     };
   }, [commandHistory]);
 
-  // Recent terminal commands, consumed by the Ask Tux tab as context.
+  // Recent terminal commands, consumed for sudo-command tracking.
   const getRecentCommands = useCallback(() => commandHistory.getRecent(), [commandHistory]);
   const clearCommandHistory = useCallback(() => commandHistory.clear(), [commandHistory]);
+
+  // Send raw bytes to the live shell without routing through xterm's onData
+  // (programmatic input must not pollute tracked command history).
+  const sendTerminalInput = useCallback((input) => {
+    const read = cxReadFuncRef.current;
+    if (!read) return false;
+    for (const char of input) read(char.charCodeAt(0));
+    return true;
+  }, []);
+
   const subscribeOutput = useCallback((listener) => {
     outputListenersRef.current.add(listener);
     return () => outputListenersRef.current.delete(listener);
@@ -593,8 +621,10 @@ export function VMProvider({ children, missionId }) {
       error: bootError,
       isolation,
       bootVM,
+      markEnvironmentReady,
       attachTerminal,
       getRecentCommands,
+      sendTerminalInput,
       subscribeOutput,
       runCommand,
       writeFile,
@@ -609,8 +639,10 @@ export function VMProvider({ children, missionId }) {
       bootError,
       isolation,
       bootVM,
+      markEnvironmentReady,
       attachTerminal,
       getRecentCommands,
+      sendTerminalInput,
       subscribeOutput,
       runCommand,
       writeFile,

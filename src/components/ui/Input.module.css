@@ -35,6 +35,26 @@
   opacity: 1;
 }
 
+.inputWrap {
+  position: relative;
+  width: 100%;
+}
+
+/* Leave room for an affix (e.g. a password visibility toggle) inside the field. */
+.hasTrailing {
+  padding-right: calc(var(--space-12) + var(--space-2));
+}
+
+.trailing {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .input:hover:not(:focus) {
   border-color: var(--color-border-hover);
 }

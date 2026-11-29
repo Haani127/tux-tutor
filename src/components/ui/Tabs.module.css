@@ -1,0 +1,88 @@
+/* Motion tabs — structure + animated indicator. Consumers own the visual
+   styling via className; :where() keeps these defaults overridable. */
+
+.root {
+  display: contents;
+}
+
+/* Shared panel host. Its height glides between panels via Motion `layout`. */
+.panels {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panels:empty {
+  display: none;
+}
+
+.list {
+  position: relative;
+}
+
+:where(.trigger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* Animate UI paces tab colour changes at 200ms on an ease curve. */
+  transition: color 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.trigger {
+  position: relative;
+  isolation: isolate;
+}
+
+.trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-glow);
+  border-radius: var(--radius-sm);
+}
+
+:where(.trigger[data-state='active']) {
+  color: var(--color-text-primary);
+}
+
+/* Shared-layout indicator. Motion animates this between the active triggers. */
+.indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--tux-tab-indicator-bg, var(--color-bg-elevated));
+  box-shadow: var(--tux-tab-indicator-shadow, var(--shadow-xs));
+  pointer-events: none;
+}
+
+/* Line variant: the canonical Motion `layoutId="underline"` look. */
+[data-variant='underline'] .indicator {
+  inset: auto 0 0 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--tux-tab-indicator-bg, var(--color-accent));
+  box-shadow: none;
+}
+
+:where(.content) {
+  outline: none;
+}
+
+.content:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}

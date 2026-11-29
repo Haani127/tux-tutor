@@ -208,11 +208,11 @@
   overflow: hidden;
 }
 
+/* Host for the Animata segmented progress graph. The bars own their own
+   colors and staggered transition; this only keeps the original footprint. */
 .progressBarFill {
   height: 100%;
-  background-color: var(--world-accent);
-  border-radius: var(--radius-pill);
-  transition: width var(--duration-slow) var(--ease-apple);
+  width: 100%;
 }
 
 .progressPercent {

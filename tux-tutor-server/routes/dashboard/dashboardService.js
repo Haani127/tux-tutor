@@ -1,5 +1,6 @@
 const prisma = require('../../db');
 const { formatDisplayName } = require('../../src/utils/displayName');
+const { getModuleProgress } = require('../../src/utils/moduleProgress');
 const { isStreakFreezeGrantDue, MAX_STREAK_FREEZES } = require('../../src/services/streakService');
 
 /**
@@ -273,14 +274,18 @@ async function getDashboardData(userId) {
     const completedCount = missionsWithStatus.filter(
       (m) => m.status === 'completed'
     ).length;
-    const progress = regularMissions.length > 0
-      ? Math.round((completedCount / regularMissions.length) * 100)
-      : 0;
 
     const bossStatus = !unlocked ? 'locked'
       : bossMission && completedIds.has(bossMission.id) ? 'completed'
       : completedCount === regularMissions.length ? 'current'
       : 'locked';
+
+    // Module completion counts every required activity: regular missions and
+    // the Boss Assessment. A pending boss keeps the module below 100%.
+    const { percent: progress } = getModuleProgress({
+      missions: missionsWithStatus,
+      boss: bossMission ? { status: bossStatus } : null,
+    });
 
     return {
       id: world.id,

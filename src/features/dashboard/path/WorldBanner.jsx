@@ -1,12 +1,15 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, ChevronDown, Check, Route, BookOpen } from 'lucide-react';
 import TuxModel from '../../../components/TuxModel';
+import Progress from '../../../components/animata/graphs/Progress';
 import MissionNode from './MissionNode';
 import BossNode from './BossNode';
 import SnakePathSvg from './SnakePathSvg';
 import { getWorldTheme } from './worldThemes';
+import { getModuleProgress } from '../../../utils/progressState';
 import styles from './WorldBanner.module.css';
 
 // Map world orderIndex → bundled PDF asset
@@ -44,8 +47,10 @@ const WORLD_PDFS = {
  * @param {function} onToggle — toggle expand handler
  */
 export default function WorldBanner({ world, isExpanded, onToggle }) {
-  const { id, name, orderIndex = 1, progress = 0, unlocked = false, missions = [], boss } = world;
+  const { id, name, orderIndex = 1, unlocked = false, missions = [], boss } = world;
   const theme = getWorldTheme(orderIndex);
+  const moduleProgress = getModuleProgress(world);
+  const progress = moduleProgress.percent;
 
   // Responsive mobile collapse detection
   const [isMobile, setIsMobile] = useState(false);
@@ -68,7 +73,7 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
   };
 
   // The card header is a div with button semantics so the Study Material
-  // button can live inside it without nesting <button> elements.
+  // button can live inside it without nesting <RippleButton> elements.
   const handleHeaderKeyDown = (e) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
@@ -78,16 +83,12 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
   };
 
   // Determine world completion state
-  const allMissionsDone = missions.length > 0 && missions.every((m) => m.status === 'completed');
-  const bossDone = boss ? boss.status === 'completed' : true;
-  const isWorldCompleted = unlocked && allMissionsDone && bossDone;
+  const isWorldCompleted = unlocked && moduleProgress.isComplete;
   const isCurrentWorld = unlocked && !isWorldCompleted;
   const isLockedWorld = !unlocked;
 
-  const completedCount =
-    missions.filter((m) => m.status === 'completed').length +
-    (boss?.status === 'completed' ? 1 : 0);
-  const totalMissionsCount = missions.length + (boss ? 1 : 0);
+  const completedCount = moduleProgress.completed;
+  const totalMissionsCount = moduleProgress.total;
   const estimatedMinutes = Math.max(5, Math.round(totalMissionsCount * 7.5));
 
   // ── Calculate Snake Path Coordinates ──────────────────────────────
@@ -100,7 +101,9 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
   }
 
   const ROW_HEIGHT = 136;
-  const BOSS_EXTRA_GAP = 64;
+  // Just enough room for the assessment label to clear the previous
+  // mission's XP pill — no leftover space from the removed mascot.
+  const BOSS_LABEL_CLEARANCE = 24;
   const TOP_LEAD_IN = 60;
   const TOP_PADDING = 96;
   const BOTTOM_PADDING = 130;
@@ -111,7 +114,7 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
     const item = allItems[idx];
     const isBossItem = idx === allItems.length - 1 && !!boss;
     if (idx > 0) {
-      currentY += isBossItem ? ROW_HEIGHT + BOSS_EXTRA_GAP : ROW_HEIGHT;
+      currentY += ROW_HEIGHT + (isBossItem ? BOSS_LABEL_CLEARANCE : 0);
     }
     // On mobile collapse to single column (offset = 0)
     const rawOffset = isBossItem ? 0 : DESKTOP_OFFSETS[idx % DESKTOP_OFFSETS.length];
@@ -179,7 +182,7 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
 
           {/* Study Material PDF button — far right of the card */}
           {pdfUrl && (
-            <button
+            <RippleButton
               type="button"
               className={styles.pdfBtn}
               onClick={handleOpenPdf}
@@ -188,7 +191,7 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
             >
               <BookOpen size={12} strokeWidth={2.5} aria-hidden="true" />
               Study Material
-            </button>
+            </RippleButton>
           )}
         </div>
 
@@ -204,9 +207,10 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
             <div className={styles.progressContainer}>
               <div className={styles.progressBarRow}>
                 <div className={styles.progressBarTrack}>
-                  <div
+                  <Progress
+                    progress={Math.round(progress)}
+                    ariaLabel={`${name} module completion`}
                     className={styles.progressBarFill}
-                    style={{ width: `${Math.round(progress)}%` }}
                   />
                 </div>
                 {!isLockedWorld && (

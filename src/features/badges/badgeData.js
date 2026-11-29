@@ -5,6 +5,8 @@
  * UserProgressContext in BadgesPage.jsx. No badge is hardcoded as earned.
  */
 
+import { getModuleProgress } from '../../utils/progressState';
+
 /* Category accents used for borders, glows and progress fills on the
    dark Badges page. */
 export const CATEGORY_COLORS = {
@@ -33,17 +35,16 @@ function worldFor(worlds, orderIndex) {
 }
 
 function moduleProgress(worlds, orderIndex) {
-  const missions = worldFor(worlds, orderIndex)?.missions ?? [];
+  const world = worldFor(worlds, orderIndex);
+  const { completed, total } = getModuleProgress(world);
   return {
-    current: missions.filter((m) => m.status === 'completed').length,
-    required: missions.length || 1,
+    current: completed,
+    required: total || 1,
   };
 }
 
 function moduleEarned(worlds, orderIndex) {
-  const world = worldFor(worlds, orderIndex);
-  const missions = world?.missions ?? [];
-  return missions.length > 0 && missions.every((m) => m.status === 'completed');
+  return getModuleProgress(worldFor(worlds, orderIndex)).isComplete;
 }
 
 function bestStreak(stats) {

@@ -125,16 +125,6 @@
   line-height: var(--leading-normal);
 }
 
-.tipSwitch {
-  width: 42px;
-  height: 24px;
-  flex: 0 0 auto;
-  accent-color: var(--color-accent);
-  cursor: pointer;
-}
-
-.tipSwitch:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 3px; }
-
 .accountContent {
   display: flex;
   flex-direction: column;

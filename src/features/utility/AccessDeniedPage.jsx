@@ -1,3 +1,4 @@
+import RippleButton from '../../components/ui/RippleButton';
 import { useNavigate } from 'react-router-dom';
 import { ShieldOff, Home, LogIn } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
@@ -65,15 +66,15 @@ export default function AccessDeniedPage({ statusCode = 403 }) {
         <div className={styles.statusActions}>
           {currentUser ? (
             <>
-              <button
+              <RippleButton
                 type="button"
                 className={styles.primaryAction}
                 onClick={() => navigate('/dashboard')}
               >
                 <Home size={15} aria-hidden="true" />
                 Back to Dashboard
-              </button>
-              <button
+              </RippleButton>
+              <RippleButton
                 type="button"
                 className={styles.secondaryAction}
                 onClick={() => {
@@ -83,10 +84,10 @@ export default function AccessDeniedPage({ statusCode = 403 }) {
               >
                 <LogIn size={15} aria-hidden="true" />
                 Switch account
-              </button>
+              </RippleButton>
             </>
           ) : (
-            <button
+            <RippleButton
               type="button"
               className={styles.primaryAction}
               onClick={() => {
@@ -96,7 +97,7 @@ export default function AccessDeniedPage({ statusCode = 403 }) {
             >
               <LogIn size={15} aria-hidden="true" />
               Go to Login
-            </button>
+            </RippleButton>
           )}
         </div>
       </div>

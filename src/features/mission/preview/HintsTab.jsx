@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
 import React from 'react';
 import { HelpCircle, AlertCircle, Eye, Check } from 'lucide-react';
 import TuxModel from '../../../components/TuxModel';
@@ -11,11 +12,10 @@ export default function HintsTab({
   _mission,
   revealedHints = [],
   totalHints = 0,
-  askTuxUsed = 0,
   onRevealHint,
   isRevealing = false,
 }) {
-  const hintsUsed = revealedHints.length + askTuxUsed;
+  const hintsUsed = revealedHints.length;
   const nextHintIndex = revealedHints.length;
   const hasMoreHints = nextHintIndex < totalHints;
 
@@ -75,7 +75,7 @@ export default function HintsTab({
             </span>
           </div>
 
-          <button
+          <RippleButton
             type="button"
             className={styles.revealBtn}
             onClick={() => onRevealHint(nextHintIndex)}
@@ -87,7 +87,7 @@ export default function HintsTab({
                 ? 'Unlocking Hint...'
                 : `Reveal Hint ${revealedHints.length + 1}`}
             </span>
-          </button>
+          </RippleButton>
         </div>
       ) : totalHints > 0 ? (
         <div className={styles.allRevealedNotice}>

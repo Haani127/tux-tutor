@@ -2,9 +2,54 @@ import { ArrowRight, Check, LockKeyhole, ShieldAlert, Trophy } from 'lucide-reac
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell';
 import Card from '../../components/ui/Card';
+import Skeleton from '../../components/ui/Skeleton';
 import { useUserProgress } from '../../context/userProgressStore';
 import { WORLD_THEMES } from '../dashboard/path/worldThemes';
 import styles from './BossGalleryPage.module.css';
+
+/**
+ * Loading placeholder that mirrors the real boss card DOM exactly — same Card
+ * wrapper, padding, world-accent border/background, and section classes — so
+ * swapping skeletons for real data does not shift the layout.
+ */
+function SkeletonBossCard({ accent }) {
+  return (
+    <Card
+      as="article"
+      padding="lg"
+      className={styles.card}
+      style={{ '--boss-accent': accent }}
+      data-state="loading"
+      aria-hidden="true"
+    >
+      <div className={styles.cardTop}>
+        <span className={styles.icon}><Skeleton width={20} height={20} radius={6} /></span>
+        <Skeleton width={66} height={12} radius={6} />
+      </div>
+
+      <p className={styles.worldLabel}><Skeleton width={62} height={11} radius={5} /></p>
+      <h2><Skeleton width="78%" height={22} radius={8} /></h2>
+      <p className={styles.description}><Skeleton width="100%" height={12} radius={6} /></p>
+
+      <div className={styles.requirements}>
+        <div className={styles.requirementHeading}>
+          <Skeleton width={104} height={11} radius={5} />
+          <Skeleton width={26} height={11} radius={5} />
+        </div>
+        <ul>
+          {['82%', '66%', '74%'].map((width, index) => (
+            <li key={index}>
+              <span className={styles.dot} aria-hidden="true" />
+              <Skeleton width={width} height={17} radius={5} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <span className={styles.challenge}><Skeleton width={74} height={12} radius={999} /></span>
+    </Card>
+  );
+}
 
 export default function BossGalleryPage() {
   const progress = useUserProgress();
@@ -21,7 +66,16 @@ export default function BossGalleryPage() {
         </header>
 
         {loading ? (
-          <div className={styles.loading} role="status">Loading your boss challenges…</div>
+          <div
+            className={styles.grid}
+            role="status"
+            aria-busy="true"
+            aria-label="Loading your boss challenges…"
+          >
+            {[1, 2, 3].map((id) => (
+              <SkeletonBossCard key={id} accent={(WORLD_THEMES[id] ?? WORLD_THEMES[1]).accent} />
+            ))}
+          </div>
         ) : (
           <div className={styles.grid}>
             {worlds.map((world) => {

@@ -8,6 +8,7 @@ import {
   calculateLevelFromXp,
   calculateXpToNext,
   estimateMissionXpReward,
+  getModuleProgress,
   markMissionCompletedInWorlds,
 } from './progressState.js';
 
@@ -76,7 +77,7 @@ test('optimistic update followed by completion reconciliation updates XP and sta
   assert.equal(optDashboard.stats.missionsCompleted, 1);
   assert.equal(optDashboard.worlds[0].missions[0].status, 'completed');
   assert.equal(optDashboard.worlds[0].missions[1].status, 'current');
-  assert.equal(optDashboard.worlds[0].progress, 50);
+  assert.equal(optDashboard.worlds[0].progress, 33);
 
   // 2. Authoritative completion payload arrives (also 50 totalXp)
   const serverResult = {
@@ -117,8 +118,128 @@ test('markMissionCompletedInWorlds unlocks boss when all regular missions comple
     2
   );
 
-  assert.equal(worlds[0].progress, 100);
+  assert.equal(worlds[0].progress, 67);
   assert.equal(worlds[0].missions[1].status, 'completed');
   assert.equal(worlds[0].boss.status, 'current');
+});
+
+test('getModuleProgress counts the boss assessment as a required activity', () => {
+  const world = {
+    missions: [
+      { id: 1, status: 'completed' },
+      { id: 2, status: 'completed' },
+      { id: 3, status: 'completed' },
+      { id: 4, status: 'completed' },
+      { id: 5, status: 'completed' },
+    ],
+    boss: { id: 6, status: 'current' },
+  };
+
+  const progress = getModuleProgress(world);
+  assert.equal(progress.completed, 5);
+  assert.equal(progress.total, 6);
+  assert.equal(progress.percent, 83);
+  assert.equal(progress.isComplete, false);
+  assert.equal(progress.completedMissions, 5);
+  assert.equal(progress.totalMissions, 5);
+  assert.equal(progress.completedBosses, 0);
+  assert.equal(progress.totalBosses, 1);
+});
+
+test('getModuleProgress reports partial progress while regular missions are pending', () => {
+  const world = {
+    missions: [
+      { id: 1, status: 'completed' },
+      { id: 2, status: 'completed' },
+      { id: 3, status: 'completed' },
+      { id: 4, status: 'current' },
+      { id: 5, status: 'locked' },
+    ],
+    boss: { id: 6, status: 'locked' },
+  };
+
+  const progress = getModuleProgress(world);
+  assert.equal(progress.completed, 3);
+  assert.equal(progress.total, 6);
+  assert.equal(progress.percent, 50);
+  assert.equal(progress.isComplete, false);
+});
+
+test('getModuleProgress reaches 100 only when missions and boss are complete', () => {
+  const world = {
+    missions: [
+      { id: 1, status: 'completed' },
+      { id: 2, status: 'completed' },
+    ],
+    boss: { id: 3, status: 'completed' },
+  };
+
+  const progress = getModuleProgress(world);
+  assert.equal(progress.percent, 100);
+  assert.equal(progress.isComplete, true);
+});
+
+test('getModuleProgress adapts to modules with different activity counts', () => {
+  const singleMissionModule = getModuleProgress({
+    missions: [{ id: 1, status: 'completed' }],
+    boss: { id: 2, status: 'locked' },
+  });
+  assert.equal(singleMissionModule.percent, 50);
+
+  const threeMissionModule = getModuleProgress({
+    missions: [
+      { id: 1, status: 'completed' },
+      { id: 2, status: 'completed' },
+      { id: 3, status: 'current' },
+    ],
+    boss: null,
+  });
+  assert.equal(threeMissionModule.percent, 67);
+  assert.equal(threeMissionModule.totalBosses, 0);
+
+  const bossOnlyModule = getModuleProgress({
+    missions: [],
+    boss: { id: 1, status: 'current' },
+  });
+  assert.equal(bossOnlyModule.percent, 0);
+  assert.equal(bossOnlyModule.total, 1);
+});
+
+test('getModuleProgress accepts profile summary counts', () => {
+  const progress = getModuleProgress({
+    completedMissions: 5,
+    totalMissions: 5,
+    completedBosses: 0,
+    totalBosses: 1,
+  });
+
+  assert.equal(progress.completed, 5);
+  assert.equal(progress.total, 6);
+  assert.equal(progress.percent, 83);
+  assert.equal(progress.isComplete, false);
+});
+
+test('completing the boss assessment takes the module to 100', () => {
+  const worlds = markMissionCompletedInWorlds(
+    [
+      {
+        id: 1,
+        unlocked: true,
+        progress: 83,
+        missions: [
+          { id: 1, status: 'completed' },
+          { id: 2, status: 'completed' },
+          { id: 3, status: 'completed' },
+          { id: 4, status: 'completed' },
+          { id: 5, status: 'completed' },
+        ],
+        boss: { id: 6, status: 'current' },
+      },
+    ],
+    6
+  );
+
+  assert.equal(worlds[0].boss.status, 'completed');
+  assert.equal(worlds[0].progress, 100);
 });
 

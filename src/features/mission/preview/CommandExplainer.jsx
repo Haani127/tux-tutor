@@ -34,7 +34,7 @@ export default function CommandExplainer() {
             autoComplete="off"
             spellCheck="false"
           />
-          <Button size="sm" type="submit">Explain</Button>
+          <Button size="sm" type="submit" className={styles.explainBtn}>Explain</Button>
         </div>
       </form>
 

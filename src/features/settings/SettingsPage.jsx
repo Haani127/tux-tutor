@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   KeyRound,
-  LoaderCircle,
   Monitor,
   TerminalSquare,
   Trash2,
@@ -10,39 +9,24 @@ import {
 } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
 import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
+import PasswordInput from '../../components/ui/PasswordInput';
 import SegmentedControl from '../../components/ui/SegmentedControl';
+import Switch from '../../components/ui/Switch';
 import Toast from '../../components/ui/Toast';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/useTheme';
 import { useUserProgress } from '../../context/userProgressStore';
-import { getStoredToken } from '../../utils/auth';
-import { API_BASE } from '../../utils/api';
+import { apiFetch } from '../../utils/apiClient';
 import styles from './SettingsPage.module.css';
 
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20].map((size) => ({
   value: String(size),
   label: `${size}px`,
 }));
-
-async function request(path, options = {}) {
-  const token = getStoredToken();
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.success === false) {
-    throw new Error(data.error || `Request failed (${response.status})`);
-  }
-  return data;
-}
 
 function SectionHeading({ icon: Icon, title, description }) {
   return (
@@ -81,7 +65,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let active = true;
-    request('/api/user/settings')
+    apiFetch('/api/user/settings')
       .then(({ settings }) => {
         if (!active || !settings) return;
         setDisplayName(settings.displayName || '');
@@ -91,20 +75,24 @@ export default function SettingsPage() {
         setTerminalFontSize(settings.terminalFontSize || 14);
       })
       .catch((err) => {
-        if (active) setToast({ tone: 'error', title: 'Settings unavailable', message: err.message });
+        // 401 → the shared API client has already sent the user to sign-in.
+        if (active && err?.status !== 401) setToast({ tone: 'error', title: 'Settings unavailable', message: err.message });
       })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [setTerminalFontSize]);
 
-  const notifyError = (err) => setToast({ tone: 'error', title: 'Could not save changes', message: err.message });
+  const notifyError = (err) => {
+    if (err?.status === 401) return;
+    setToast({ tone: 'error', title: 'Could not save changes', message: err.message });
+  };
 
   const saveProfile = async (event) => {
     event.preventDefault();
     setBusy('profile');
     setToast(null);
     try {
-      const data = await request('/api/user/name', {
+      const data = await apiFetch('/api/user/name', {
         method: 'PATCH',
         body: JSON.stringify({ name: displayName, profileIsPublic }),
       });
@@ -123,7 +111,7 @@ export default function SettingsPage() {
     setBusy('terminal');
     setToast(null);
     try {
-      const data = await request('/api/user/settings', {
+      const data = await apiFetch('/api/user/settings', {
         method: 'PATCH',
         body: JSON.stringify({ terminalFontSize: Number(fontSize) }),
       });
@@ -141,7 +129,7 @@ export default function SettingsPage() {
     setBusy('password');
     setToast(null);
     try {
-      await request('/api/user/password', {
+      await apiFetch('/api/user/password', {
         method: 'PATCH',
         body: JSON.stringify({
           currentPassword: passwords.current,
@@ -166,7 +154,7 @@ export default function SettingsPage() {
     setToast(null);
     setDeleteError('');
     try {
-      await request('/api/user/account', {
+      await apiFetch('/api/user/account', {
         method: 'DELETE',
         body: JSON.stringify({ currentPassword: deletePassword, confirmation: deleteConfirmation }),
       });
@@ -174,6 +162,7 @@ export default function SettingsPage() {
       onSignOut?.();
       navigate('/login', { replace: true });
     } catch (err) {
+      if (err?.status === 401) return;
       setDeleteError(err.message);
       setBusy('');
     }
@@ -196,7 +185,7 @@ export default function SettingsPage() {
 
         {isLoading ? (
           <div className={styles.loading} role="status">
-            <LoaderCircle size={18} className={styles.spinner} />
+            <Spinner size="sm" />
             <span>Loading your settings…</span>
           </div>
         ) : (
@@ -229,7 +218,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <Button type="submit" size="sm" disabled={busy !== ''}>
-                  {busy === 'profile' && <LoaderCircle size={15} className={styles.spinner} />}
+                  {busy === 'profile' && <Spinner size="sm" inherit />}
                   Save profile
                 </Button>
               </form>
@@ -262,10 +251,8 @@ export default function SettingsPage() {
                     <span>Terminal tips</span>
                     <small>Show friendly suggestions when the terminal reports a common mistake.</small>
                   </div>
-                  <input
-                    className={styles.tipSwitch}
-                    type="checkbox"
-                    aria-label="Enable terminal tips"
+                  <Switch
+                    label="Enable terminal tips"
                     checked={terminalTipsEnabled}
                     onChange={(event) => {
                       const enabled = event.target.checked;
@@ -275,7 +262,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <Button type="submit" size="sm" disabled={busy !== ''}>
-                  {busy === 'terminal' && <LoaderCircle size={15} className={styles.spinner} />}
+                  {busy === 'terminal' && <Spinner size="sm" inherit />}
                   Save terminal settings
                 </Button>
               </form>
@@ -288,9 +275,8 @@ export default function SettingsPage() {
                   <h3 className={styles.subheading}>Change password</h3>
                   {!hasPassword && <p className={styles.helper}>Your account uses a connected sign-in. You can set a password here too.</p>}
                   {hasPassword && (
-                    <Input
+                    <PasswordInput
                       label="Current password"
-                      type="password"
                       autoComplete="current-password"
                       value={passwords.current}
                       onChange={(event) => setPasswords((prev) => ({ ...prev, current: event.target.value }))}
@@ -298,9 +284,8 @@ export default function SettingsPage() {
                     />
                   )}
                   <div className={styles.passwordGrid}>
-                    <Input
+                    <PasswordInput
                       label="New password"
-                      type="password"
                       autoComplete="new-password"
                       value={passwords.next}
                       onChange={(event) => setPasswords((prev) => ({ ...prev, next: event.target.value }))}
@@ -308,9 +293,8 @@ export default function SettingsPage() {
                       minLength={8}
                       required
                     />
-                    <Input
+                    <PasswordInput
                       label="Confirm new password"
-                      type="password"
                       autoComplete="new-password"
                       value={passwords.confirm}
                       onChange={(event) => setPasswords((prev) => ({ ...prev, confirm: event.target.value }))}
@@ -319,7 +303,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <Button type="submit" size="sm" disabled={busy !== ''}>
-                    {busy === 'password' && <LoaderCircle size={15} className={styles.spinner} />}
+                    {busy === 'password' && <Spinner size="sm" inherit />}
                     Update password
                   </Button>
                 </form>
@@ -362,7 +346,7 @@ export default function SettingsPage() {
               form="delete-account-form"
               disabled={busy !== '' || deleteConfirmation !== 'DELETE' || (hasPassword && !deletePassword)}
             >
-              {busy === 'delete' && <LoaderCircle size={15} className={styles.spinner} />}
+              {busy === 'delete' && <Spinner size="sm" inherit />}
               Delete account
             </Button>
           </>

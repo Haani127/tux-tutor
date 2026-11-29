@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../components/ui/RippleButton';
 import React from 'react';
 import { AlertTriangle, RefreshCw, Terminal } from 'lucide-react';
 import TuxModel from '../../components/TuxModel';
@@ -8,10 +9,24 @@ import { useTheme } from '../../context/useTheme';
 
 /**
  * BootScreen — Editorial loading screen during CheerpX VM boot.
- * Displays thinking Tux, progress indicators, or error guidance with retry.
+ * Displays thinking Tux, a live progress indicator, or error guidance with retry.
+ *
+ * @param {string} [progress] — current boot stage label
+ * @param {{title?: string, message: string, hint?: string, details?: string[]}} [error]
+ * @param {() => void} [onRetry]
+ * @param {string} [retryLabel='Retry Machine Boot']
+ * @param {number} [value] — 0–100 when a real percentage is known; omit for an
+ *   indeterminate sweeping bar
  */
-export default function BootScreen({ progress, error, onRetry }) {
+export default function BootScreen({
+  progress,
+  error,
+  onRetry,
+  retryLabel = 'Retry Machine Boot',
+  value,
+}) {
   const isError = Boolean(error);
+  const hasPercentage = typeof value === 'number' && Number.isFinite(value);
   const { theme } = useTheme();
 
   return (
@@ -62,21 +77,28 @@ export default function BootScreen({ progress, error, onRetry }) {
 
             {error.hint && <p className={styles.errorHint}>{error.hint}</p>}
 
-            <button
+            <RippleButton
               type="button"
               className={styles.retryBtn}
               onClick={onRetry}
-              aria-label="Retry starting Linux virtual machine"
+              aria-label={retryLabel}
             >
               <RefreshCw size={14} />
-              <span>Retry Machine Boot</span>
-            </button>
+              <span>{retryLabel}</span>
+            </RippleButton>
           </div>
         ) : (
           <div className={styles.loadingBox}>
             <p className={styles.progressText}>{progress || 'Initializing environment...'}</p>
             <div className={styles.progressTrackWrap}>
-              <ProgressBar value={75} max={100} size="md" label="Machine Boot Progress" />
+              <ProgressBar
+                value={hasPercentage ? value : 0}
+                max={100}
+                size="md"
+                label="Machine Boot Progress"
+                tone="accent"
+                indeterminate={!hasPercentage}
+              />
             </div>
             <span className={styles.infoNote}>
               Client-side x86 Linux virtualization via CheerpX. No remote servers involved.

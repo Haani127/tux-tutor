@@ -42,3 +42,33 @@
   border-color: transparent;
   color: var(--color-text-primary);
 }
+
+/* Overlapping layers let the outgoing and incoming icons turn together. */
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+.iconLayer {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.menuTooltipWrap {
+  display: flex;
+  width: 100%;
+}
+
+.modeLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}

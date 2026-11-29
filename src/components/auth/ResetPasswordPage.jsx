@@ -1,4 +1,6 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../ui/RippleButton';
+import Spinner from '../ui/Spinner';
 import { useEffect, useState } from "react"
 import { motion } from "motion/react"
 import {
@@ -21,16 +23,6 @@ const API_BASE_URL = `${API_BASE}/api/auth`
 const PASSWORD_RULES = [
     { id: "length", label: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
 ]
-
-function CrimsonSpinner({ size = 16, color = "currentColor" }) {
-    return (
-        <span
-            className="apple-spinner"
-            style={{ width: size, height: size, borderTopColor: color }}
-            aria-hidden="true"
-        />
-    )
-}
 
 export default function ResetPasswordPage({ token, onNavigateToLogin }) {
     // Token verification state
@@ -248,7 +240,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                 className="apple-auth-card"
                                 style={{ textAlign: "center", padding: "48px 38px" }}
                             >
-                                <CrimsonSpinner size={28} color="var(--color-accent)" />
+                                <Spinner size="lg" />
                                 <h2 className="apple-card-title" style={{ marginTop: "18px", fontSize: "20px" }}>
                                     Verifying Security Link...
                                 </h2>
@@ -277,14 +269,14 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                     For your security, password reset links expire after 15 minutes and can only be used once. Please return to the login page and request a new password reset link.
                                 </p>
 
-                                <button
+                                <RippleButton
                                     type="button"
                                     onClick={() => onNavigateToLogin && onNavigateToLogin()}
                                     className="apple-btn-primary full-width"
                                 >
                                     <span>Back to Sign In</span>
                                     <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-                                </button>
+                                </RippleButton>
                             </motion.div>
                         ) : (
                             <motion.div
@@ -338,10 +330,10 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                                 disabled={loading || isSuccess}
                                                 className="apple-input has-toggle"
                                             />
-                                            <button
+                                            <RippleButton
                                                 type="button"
                                                 onClick={() => setShowNewPassword(!showNewPassword)}
-                                                className="apple-password-toggle"
+                                                useCssPosition className="apple-password-toggle"
                                                 aria-label={showNewPassword ? "Hide password" : "Show password"}
                                             >
                                                 {showNewPassword ? (
@@ -349,7 +341,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                                 ) : (
                                                     <Eye size={18} strokeWidth={2} />
                                                 )}
-                                            </button>
+                                            </RippleButton>
                                         </div>
 
                                         {/* Strength Bar */}
@@ -439,10 +431,10 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                                 disabled={loading || isSuccess}
                                                 className="apple-input has-toggle"
                                             />
-                                            <button
+                                            <RippleButton
                                                 type="button"
                                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                className="apple-password-toggle"
+                                                useCssPosition className="apple-password-toggle"
                                                 aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                                             >
                                                 {showConfirmPassword ? (
@@ -450,12 +442,12 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                                 ) : (
                                                     <Eye size={18} strokeWidth={2} />
                                                 )}
-                                            </button>
+                                            </RippleButton>
                                         </div>
                                     </div>
 
                                     {/* Submit Action */}
-                                    <button
+                                    <RippleButton
                                         type="submit"
                                         disabled={loading || isSuccess || !isNewPasswordValid || !passwordsMatch}
                                         className="apple-btn-primary full-width"
@@ -463,7 +455,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                     >
                                         {loading ? (
                                             <>
-                                                <CrimsonSpinner size={16} color="var(--color-on-accent)" />
+                                                <Spinner size="sm" inherit />
                                                 <span>Updating password...</span>
                                             </>
                                         ) : isSuccess ? (
@@ -474,18 +466,18 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                         ) : (
                                             "Update password"
                                         )}
-                                    </button>
+                                    </RippleButton>
                                 </form>
 
                                 <div className="apple-card-footer">
-                                    <button
+                                    <RippleButton
                                         type="button"
                                         onClick={() => onNavigateToLogin && onNavigateToLogin(targetEmail)}
                                         className="apple-link apple-caption"
                                     >
                                         <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
                                         <span>Back to sign in</span>
-                                    </button>
+                                    </RippleButton>
                                 </div>
                             </motion.div>
                         )}
@@ -821,26 +813,38 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .apple-input.has-toggle {
-                    padding-right: 44px;
+                    padding-right: 56px;
                 }
 
                 .apple-password-toggle {
                     position: absolute;
-                    right: 14px;
+                    right: 10px;
                     top: 50%;
-                    transform: translateY(-50%);
+                    /* Motion writes an inline transform on ripple buttons, so
+                       use the independent translate property for centering. */
+                    translate: 0 -50%;
                     background: transparent;
                     border: none;
+                    border-radius: var(--radius-sm);
                     cursor: pointer;
                     color: var(--color-text-secondary);
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 4px;
+                    min-width: 38px;
+                    min-height: 38px;
+                    padding: 8px;
+                    transition: color var(--duration-fast) var(--ease-apple);
                 }
 
                 .apple-password-toggle:hover {
                     color: var(--color-text-primary);
+                }
+
+                .apple-password-toggle:focus-visible {
+                    outline: none;
+                    color: var(--color-text-primary);
+                    box-shadow: 0 0 0 3px var(--color-accent-glow);
                 }
 
                 .apple-strength-section {
@@ -951,16 +955,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     flex-shrink: 0;
                 }
 
-                .apple-spinner {
-                    display: inline-block;
-                    border: 2px solid var(--color-accent-glow);
-                    border-radius: 50%;
-                    animation: apple-spin 0.65s linear infinite;
-                }
 
-                @keyframes apple-spin {
-                    to { transform: rotate(360deg); }
-                }
 
                 @media (max-width: 960px) {
                     .apple-display-headline {

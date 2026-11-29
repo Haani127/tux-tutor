@@ -19,10 +19,11 @@ function getTerminalTheme(host) {
   const isLightWorkspace = Boolean(host?.closest('[data-theme="workspace-light"]'));
   const bg = getCssColor(host, '--color-terminal-bg', isLightWorkspace ? '#FFFFFF' : '#121011');
   const fg = getCssColor(host, '--color-terminal-text', isLightWorkspace ? '#1D1D1F' : '#F4EEEC');
-  const cursor = getCssColor(host, '--color-primary', isLightWorkspace ? '#DC2626' : '#E8B44A');
+  const cursor = getCssColor(host, '--color-accent', '#DC2626');
   const selection = getCssColor(host, '--color-dark-burgundy', isLightWorkspace ? '#FEE2E2' : '#3A3132');
   const textSec = getCssColor(host, '--color-text-secondary', isLightWorkspace ? '#6E6E73' : '#B9ABA7');
-  const secRed = getCssColor(host, '--color-secondary-red', isLightWorkspace ? '#B91C1C' : '#F2C766');
+  const secRed = getCssColor(host, '--color-accent-hover', '#B91C1C');
+  const accentActive = getCssColor(host, '--color-accent-active', '#991B1B');
   const surface = getCssColor(host, '--color-terminal-bar', isLightWorkspace ? '#F2F2F5' : '#1E1A1A');
 
   return {
@@ -32,7 +33,7 @@ function getTerminalTheme(host) {
     cursorAccent: bg,
     selectionBackground: selection,
     black: isLightWorkspace ? '#1D1D1F' : bg,
-    red: isLightWorkspace ? '#B91C1C' : cursor,
+    red: secRed,
     green: isLightWorkspace ? '#15803D' : fg,
     yellow: isLightWorkspace ? '#A16207' : secRed,
     blue: isLightWorkspace ? '#1D4ED8' : textSec,
@@ -40,7 +41,7 @@ function getTerminalTheme(host) {
     cyan: isLightWorkspace ? '#0E7490' : textSec,
     white: isLightWorkspace ? '#6E6E73' : fg,
     brightBlack: surface,
-    brightRed: isLightWorkspace ? '#991B1B' : secRed,
+    brightRed: accentActive,
     brightGreen: isLightWorkspace ? '#166534' : fg,
     brightYellow: isLightWorkspace ? '#854D0E' : secRed,
     brightBlue: isLightWorkspace ? '#1E40AF' : textSec,

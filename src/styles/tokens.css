@@ -6,6 +6,8 @@
 
 @import './fonts.css';
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
   /* ══════════════════════════════════════════════════════════════════════
      COLOR — Apple light theme
@@ -35,6 +37,15 @@
   --color-text-tertiary:  #86868B;   /* legacy alias */
   --color-text-inverse:   #F5F5F7;
 
+  /* Premium blue accent — Level/XP text, icons and blue badge fills.
+     Darker, higher-contrast palette for light surfaces. */
+  --color-level-xp:          #173B70;
+  --color-level-xp-secondary:#214F8F;
+  --color-level-xp-strong:   #12315D;
+  --color-level-xp-hover:    #12315D;
+  --color-level-xp-muted:    #E8EFF8;
+  --color-level-xp-border:   #B8CAE2;
+
   /* Accent — the single brand red */
   --color-accent:         #DC2626;
   --color-accent-hover:   #B91C1C;
@@ -45,6 +56,21 @@
   --color-accent-glow:    rgba(220, 38, 38, 0.14);
   --color-accent-on-dark: #F87171;
   --color-on-accent:      #FFFFFF;
+
+  /* Achievement rarity — shared by the collection, featured items, artwork
+     and profile badges. */
+  --rarity-common:        #64748B;
+  --rarity-common-soft:   #EEF1F5;
+  --rarity-common-glow:   rgba(100, 116, 139, 0.18);
+  --rarity-rare:          #2563EB;
+  --rarity-rare-soft:     #E7EFFE;
+  --rarity-rare-glow:     rgba(37, 99, 235, 0.22);
+  --rarity-epic:          #7C3AED;
+  --rarity-epic-soft:     #F1EAFE;
+  --rarity-epic-glow:     rgba(124, 58, 237, 0.22);
+  --rarity-legendary:     #A16207;
+  --rarity-legendary-soft:#FBF3DF;
+  --rarity-legendary-glow:rgba(201, 168, 76, 0.38);
 
   /* Reward gold — XP, levels, streaks, ranks */
   --color-gold:           #C9A84C;
@@ -242,6 +268,26 @@
   --color-text-muted: #929299;
   --color-text-tertiary: #929299;
   --color-text-inverse: #1D1D1F;
+  /* Rarity stays recognisable in dark mode with lighter, high-contrast tones. */
+  --rarity-common:        #94A3B8;
+  --rarity-common-soft:   rgba(148, 163, 184, 0.14);
+  --rarity-common-glow:   rgba(148, 163, 184, 0.22);
+  --rarity-rare:          #60A5FA;
+  --rarity-rare-soft:     rgba(96, 165, 250, 0.14);
+  --rarity-rare-glow:     rgba(96, 165, 250, 0.24);
+  --rarity-epic:          #A78BFA;
+  --rarity-epic-soft:     rgba(167, 139, 250, 0.14);
+  --rarity-epic-glow:     rgba(167, 139, 250, 0.24);
+  --rarity-legendary:     #F2C766;
+  --rarity-legendary-soft:rgba(242, 199, 102, 0.14);
+  --rarity-legendary-glow:rgba(242, 199, 102, 0.38);
+  /* Dark-mode blue is intentionally unchanged. */
+  --color-level-xp: #8DBCF5;
+  --color-level-xp-secondary: #8DBCF5;
+  --color-level-xp-strong: #8DBCF5;
+  --color-level-xp-hover: #8DBCF5;
+  --color-level-xp-muted: rgba(141, 188, 245, 0.14);
+  --color-level-xp-border: rgba(141, 188, 245, 0.30);
 
   --color-accent: #F87171;
   --color-accent-hover: #FCA5A5;
@@ -328,6 +374,13 @@
   --color-text-muted:     #998B87;
   --color-text-tertiary:  #998B87;
   --color-text-inverse:   #1D1D1F;
+  /* Dark workspace blue is intentionally unchanged. */
+  --color-level-xp: #8DBCF5;
+  --color-level-xp-secondary: #8DBCF5;
+  --color-level-xp-strong: #8DBCF5;
+  --color-level-xp-hover: #8DBCF5;
+  --color-level-xp-muted: rgba(141, 188, 245, 0.14);
+  --color-level-xp-border: rgba(141, 188, 245, 0.30);
 
   /* ── Accent role + solid fills = amber ── */
   --color-primary:        #E8B44A;
@@ -387,6 +440,7 @@
   --color-border: rgba(0, 0, 0, 0.10);
   --color-border-hover: rgba(0, 0, 0, 0.16);
   --color-border-strong: rgba(0, 0, 0, 0.14);
+  --color-panel-border: #D8D8DD;  /* soft neutral edge for floating mission panes */
   --color-border-focus: #DC2626;
   --color-track: rgba(0, 0, 0, 0.10);
   --color-text-primary: #1D1D1F;
@@ -394,6 +448,13 @@
   --color-text-muted: #86868B;
   --color-text-tertiary: #86868B;
   --color-text-inverse: #F5F5F7;
+  /* Light workspace mirrors the new light-mode blue palette. */
+  --color-level-xp: #173B70;
+  --color-level-xp-secondary: #214F8F;
+  --color-level-xp-strong: #12315D;
+  --color-level-xp-hover: #12315D;
+  --color-level-xp-muted: #E8EFF8;
+  --color-level-xp-border: #B8CAE2;
   --color-primary: #DC2626;
   --color-secondary-red: #B91C1C;
   --color-on-accent: #FFFFFF;
@@ -424,3 +485,4 @@
   background-color: var(--color-background);
   color: var(--color-text-primary);
 }
+

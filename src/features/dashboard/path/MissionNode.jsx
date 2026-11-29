@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -64,7 +65,7 @@ export default function MissionNode({ mission, theme, index = 0, style }) {
           </>
         )}
 
-        <button
+        <RippleButton
           className={`${styles.node} ${styles[status]}`}
           style={{
             '--node-accent': theme.accent,
@@ -98,7 +99,7 @@ export default function MissionNode({ mission, theme, index = 0, style }) {
               <Lock size={18} strokeWidth={2} />
             </span>
           )}
-        </button>
+        </RippleButton>
       </div>
 
       {/* ── 3. Mission Title ────────────────────────────────────── */}

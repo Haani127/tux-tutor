@@ -1,9 +1,9 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../../components/ui/RippleButton';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Crown, Star, Sparkles } from 'lucide-react';
-import TuxModel from '../../../components/TuxModel';
 import styles from './BossNode.module.css';
 
 /**
@@ -36,9 +36,6 @@ export default function BossNode({ boss, worldName, worldIndex, theme: _theme, s
         {/* ── 1. The Grand Golden Assessment Node (centered on SVG waypoint) ── */}
         <div className={styles.nodeContainer}>
           <div className={styles.aboveNode} aria-hidden="true">
-            <div className={styles.tuxSlot}>
-              <TuxModel size={44} animate={!isLocked} interactive={!isLocked} locked={isLocked} />
-            </div>
             <span className={styles.assessmentLabel}>FINAL ASSESSMENT</span>
           </div>
 
@@ -50,7 +47,7 @@ export default function BossNode({ boss, worldName, worldIndex, theme: _theme, s
             </>
           )}
 
-          <button
+          <RippleButton
             className={`${styles.node} ${
               isCompleted ? styles.nodeCompleted : isCurrent ? styles.nodeCurrent : styles.nodeLocked
             }`}
@@ -78,7 +75,7 @@ export default function BossNode({ boss, worldName, worldIndex, theme: _theme, s
                 <Crown size={28} strokeWidth={2} />
               </div>
             )}
-          </button>
+          </RippleButton>
         </div>
 
         {/* ── 2. Boss Label ──────────────────────────────────────────── */}

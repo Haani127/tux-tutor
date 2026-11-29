@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from '../../components/ui/RippleButton';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Circle, Users, Bell, ShieldCheck, Layers, ExternalLink } from 'lucide-react';
@@ -64,14 +65,14 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
             Structural Sidebar Rebuild Preview
           </span>
 
-          <button
+          <RippleButton
             type="button"
             className="apple-btn-secondary"
             onClick={() => navigate('/dashboard')}
             style={{ fontSize: '13px', padding: '6px 14px' }}
           >
             Go to Dashboard <ExternalLink size={13} style={{ marginLeft: '4px' }} />
-          </button>
+          </RippleButton>
         </div>
 
         <h1 className={styles.heroHeading}>Rebuilt Sidebar Verification</h1>
@@ -105,7 +106,7 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
               <Users size={16} /> User Profile Mock
             </div>
             <div className={styles.buttonRow}>
-              <button
+              <RippleButton
                 type="button"
                 className={`${styles.pillButton} ${
                   userMode === 'reference' ? styles.pillButtonActive : ''
@@ -113,8 +114,8 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
                 onClick={() => setUserMode('reference')}
               >
                 Jane Doe (Reference)
-              </button>
-              <button
+              </RippleButton>
+              <RippleButton
                 type="button"
                 className={`${styles.pillButton} ${
                   userMode === 'active' ? styles.pillButtonActive : ''
@@ -122,7 +123,7 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
                 onClick={() => setUserMode('active')}
               >
                 Current User Session
-              </button>
+              </RippleButton>
             </div>
           </div>
 
@@ -133,7 +134,7 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
             </div>
             <div className={styles.buttonRow}>
               {[3, 5, 9, 0].map((count) => (
-                <button
+                <RippleButton
                   key={count}
                   type="button"
                   className={`${styles.pillButton} ${
@@ -142,7 +143,7 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
                   onClick={() => setNotificationCount(count)}
                 >
                   {count === 0 ? 'Clear (0)' : `${count} notifications`}
-                </button>
+                </RippleButton>
               ))}
             </div>
           </div>
@@ -242,13 +243,13 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
               }}
             />
             <div className={styles.modalActions}>
-              <button
+              <RippleButton
                 type="button"
                 className="apple-btn-secondary"
                 onClick={() => setIsSearchOpen(false)}
               >
                 Close
-              </button>
+              </RippleButton>
             </div>
           </div>
         </div>
@@ -271,16 +272,16 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
                 className={styles.modalInput}
               />
               <div className={styles.modalActions}>
-                <button
+                <RippleButton
                   type="button"
                   className="apple-btn-secondary"
                   onClick={() => setIsInviteOpen(false)}
                 >
                   Cancel
-                </button>
-                <button type="submit" className="apple-btn-primary">
+                </RippleButton>
+                <RippleButton type="submit" className="apple-btn-primary">
                   Send Invite
-                </button>
+                </RippleButton>
               </div>
             </form>
           </div>

@@ -1,4 +1,5 @@
 // Icons: lucide-react only — do not mix libraries
+import RippleButton from "./ui/RippleButton";
 import * as React from "react";
 import { LogOut, Settings, User } from "lucide-react";
 
@@ -60,7 +61,7 @@ function MenuItem({
   const [hovered, setHovered] = React.useState(false);
 
   return (
-    <button
+    <RippleButton
       type="button"
       onClick={onClick}
       data-testid={testId}
@@ -88,7 +89,7 @@ function MenuItem({
         {icon}
       </span>
       <span style={{ flex: 1 }}>{label}</span>
-    </button>
+    </RippleButton>
   );
 }
 
@@ -194,7 +195,7 @@ export function UserButtonPopover({
             data-testid="popover-level-xp"
             style={{
               fontSize: "11px",
-              color: "var(--color-accent)",
+              color: "var(--color-level-xp)",
               fontWeight: 500,
               marginTop: "1px",
             }}

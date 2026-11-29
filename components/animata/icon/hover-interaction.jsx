@@ -1,0 +1,125 @@
+"use client";;
+// default imports
+import {
+  FigmaLogoIcon,
+  FramerLogoIcon,
+  GitHubLogoIcon,
+  InstagramLogoIcon,
+  LinkedInLogoIcon,
+  SquareIcon,
+  TwitterLogoIcon,
+} from "@radix-ui/react-icons";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+
+const sizeClasses = {
+  "1": "w-6 h-6",
+  "2": "w-7 h-7",
+  "3": "w-8 h-8",
+  "4": "w-10 h-10",
+};
+
+const textSizeClasses = {
+  "1": "text-sm",
+  "2": "text-base",
+  "3": "text-lg",
+  "4": "text-xl",
+};
+
+const getIconForTitle = (title) => {
+  const lowercaseTitle = title.toLowerCase().trim();
+  const iconMap = {
+    framer: FramerLogoIcon,
+    "twitter/x": TwitterLogoIcon,
+    instagram: InstagramLogoIcon,
+    linkedin: LinkedInLogoIcon,
+    github: GitHubLogoIcon,
+    figma: FigmaLogoIcon,
+  };
+
+  // SquareIcon as default
+  return (iconMap[lowercaseTitle]) || SquareIcon;
+};
+
+// twitter -> Twitter, Twitter -> Twitter, twitter/x -> Twitter/X, Twitter/x -> Twitter/X
+const capitalizeWithSlash = (str) => {
+  return str
+    .split("/")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join("/");
+};
+
+export default function HoverInteraction({
+  // default values
+  title = "Square",
+
+  size = "4"
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+  const DynamicIcon = getIconForTitle(title);
+
+  const sizeClass = sizeClasses[size];
+  const textSizeClass = textSizeClasses[size];
+
+  const formattedTitle = capitalizeWithSlash(title);
+
+  const logoVariants = {
+    hidden: {
+      opacity: 0,
+      y: 0,
+      scale: 0.5,
+      rotate: 100,
+    },
+    visible: {
+      opacity: 1,
+      y: 13,
+      scale: 1,
+      rotate: 0,
+      transition: {
+        type: "spring",
+        stiffness: 100,
+        damping: 15,
+        duration: 0.3,
+      },
+    },
+    exit: {
+      opacity: 0,
+      y: 13,
+      scale: 0.5,
+      rotate: 100,
+      transition: { duration: 0.3 },
+    },
+  };
+
+  return (
+    <motion.div
+      className="storybook-fix group/icon relative flex min-h-[120px] w-full cursor-pointer items-center justify-center"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <span
+        className={`relative text-center font-medium text-muted-foreground transition-colors duration-200 group-hover/icon:text-foreground ${textSizeClass}`}
+      >
+        {formattedTitle}
+      </span>
+      <AnimatePresence>
+        {isHovered && (
+          <motion.div
+            className="absolute bottom-full left-1/2"
+            variants={logoVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            style={{
+              x: "-50%",
+              originX: 0.5,
+              originY: 1,
+            }}
+          >
+            <DynamicIcon className={sizeClass} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}

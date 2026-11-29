@@ -14,5 +14,8 @@
     "components": "src/components",
     "ui": "src/components/ui",
     "utils": "src/utils"
+  },
+  "registries": {
+    "@coss": "https://coss.com/ui/r/{name}.json"
   }
 }

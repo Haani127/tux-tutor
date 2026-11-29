@@ -1,0 +1,59 @@
+/* Shared badge icon — a quiet, rarity-tinted tile with one meaningful glyph.
+   No rings, glows, gradients or orbiting decorations. */
+
+.art {
+  position: relative;
+  display: inline-flex;
+  width: var(--art-size);
+  height: var(--art-size);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tile-border);
+  border-radius: var(--radius-md);
+  background-color: var(--tile-bg);
+  color: var(--tile-color);
+}
+
+.glyph {
+  position: relative;
+  z-index: 1;
+}
+
+/* Earned: the icon carries the rarity accent, the surface only hints at it. */
+.common    { --tile-color: var(--rarity-common); --tile-bg: var(--rarity-common-soft); --tile-border: color-mix(in srgb, var(--rarity-common) 16%, transparent); }
+.rare      { --tile-color: var(--rarity-rare); --tile-bg: var(--rarity-rare-soft); --tile-border: color-mix(in srgb, var(--rarity-rare) 18%, transparent); }
+.epic      { --tile-color: var(--rarity-epic); --tile-bg: var(--rarity-epic-soft); --tile-border: color-mix(in srgb, var(--rarity-epic) 18%, transparent); }
+.legendary { --tile-color: var(--rarity-legendary); --tile-bg: var(--rarity-legendary-soft); --tile-border: color-mix(in srgb, var(--rarity-legendary) 22%, transparent); }
+
+.locked {
+  --tile-color: var(--color-text-secondary);
+  --tile-bg: var(--color-bg-elevated);
+  --tile-border: var(--color-border-subtle);
+}
+
+/* Small corner marker — only rendered when the surrounding UI has no other
+   status label (e.g. the compact profile cards). */
+.status {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--art-size) * 0.42);
+  height: calc(var(--art-size) * 0.42);
+  min-width: 13px;
+  min-height: 13px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 50%;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-muted);
+}
+
+.statusEarned {
+  border-color: var(--color-success-border);
+  background-color: var(--color-success-muted);
+  color: var(--color-success);
+}

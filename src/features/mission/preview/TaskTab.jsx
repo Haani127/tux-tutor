@@ -6,6 +6,105 @@ import TuxModel from '../../../components/TuxModel';
 import styles from './TaskTab.module.css';
 
 /**
+ * Inline markdown-lite: bold (`**text**`) and code (`code`).
+ */
+function renderInline(text) {
+  const boldParts = String(text ?? '').split(/(\*\*[^*]+\*\*)/g);
+  return boldParts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`b${i}`}>{part.slice(2, -2)}</strong>;
+    }
+    const codeParts = part.split(/(`[^`]+`)/g);
+    return codeParts.map((codePart, j) => {
+      if (codePart.startsWith('`') && codePart.endsWith('`') && codePart.length > 2) {
+        return <code key={`c${i}-${j}`}>{codePart.slice(1, -1)}</code>;
+      }
+      return <React.Fragment key={`t${i}-${j}`}>{codePart}</React.Fragment>;
+    });
+  });
+}
+
+function isListBlock(lines) {
+  return lines.some((line) => /^\s*[-*]\s+/.test(line));
+}
+
+/**
+ * Renders markdown-ish instruction blocks: `###` headings, bullet lists
+ * (including one nesting level) and paragraphs, with inline bold/code.
+ */
+function renderInstructionBlocks(markdown) {
+  const blocks = String(markdown ?? '')
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const rendered = [];
+
+  blocks.forEach((block, idx) => {
+    const lines = block.split('\n').map((l) => l.replace(/\s+$/, ''));
+    let key = idx;
+
+    if (lines[0].startsWith('### ')) {
+      rendered.push({
+        key: `h${idx}`,
+        node: (
+          <h3 key={key} className={styles.instructionHeading}>
+            {renderInline(lines[0].slice(4))}
+          </h3>
+        ),
+      });
+      return;
+    }
+
+    if (isListBlock(lines)) {
+      const listLines = lines.filter((l) => /^\s*[-*]\s+/.test(l));
+      const topItems = [];
+      listLines.forEach((line) => {
+        const match = line.match(/^(\s*)[-*]\s+(.*)$/);
+        const indent = (match?.[1] || '').length;
+        const content = match?.[2] || '';
+        if (indent === 0) {
+          topItems.push({ content, subs: [] });
+        } else if (topItems.length > 0) {
+          topItems[topItems.length - 1].subs.push(content);
+        }
+      });
+
+      rendered.push({
+        key: `ul${idx}`,
+        node: (
+          <ul className={styles.instructionList}>
+            {topItems.map((item, i) => (
+              <li key={i}>
+                {renderInline(item.content)}
+                {item.subs.length > 0 && (
+                  <ul className={styles.instructionSubList}>
+                    {item.subs.map((sub, j) => (
+                      <li key={j}>{renderInline(sub)}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        ),
+      });
+      return;
+    }
+
+    rendered.push({
+      key: `p${idx}`,
+      node: (
+        <p key={`p${idx}`} className={styles.instructionParagraph}>
+          {renderInline(lines.join(' '))}
+        </p>
+      ),
+    });
+  });
+
+  return rendered;
+}
+
+/**
  * TaskTab — Main instructions, goal card, live step checklist, XP reward.
  */
 export default function TaskTab({ mission, completedSteps = [] }) {
@@ -64,20 +163,9 @@ export default function TaskTab({ mission, completedSteps = [] }) {
       <div className={styles.instructionsContainer}>
         {mission.instructions ? (
           <div className={styles.instructionsContent}>
-            {mission.instructions.split('\n\n').map((paragraph, idx) => {
-              if (paragraph.startsWith('### ')) {
-                return (
-                  <h3 key={idx} className={styles.instructionHeading}>
-                    {paragraph.replace('### ', '')}
-                  </h3>
-                );
-              }
-              return (
-                <p key={idx} className={styles.instructionParagraph}>
-                  {paragraph}
-                </p>
-              );
-            })}
+            {renderInstructionBlocks(mission.instructions).map(({ key, node }) => (
+              <React.Fragment key={`block-${key}`}>{node}</React.Fragment>
+            ))}
           </div>
         ) : (
           <p className={styles.instructionParagraph}>{mission.description}</p>

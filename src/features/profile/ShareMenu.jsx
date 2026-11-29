@@ -1,3 +1,4 @@
+import RippleButton from '../../components/ui/RippleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { Copy, MessageCircle, Share2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
@@ -93,22 +94,22 @@ export default function ShareMenu({ url, label = 'Share', cardData }) {
 
       {open ? (
         <div className={styles.shareMenu} role="menu" ref={menuRef} onKeyDown={handleMenuKeyDown}>
-          <button type="button" role="menuitem" className={styles.shareMenuItem} onClick={downloadCard}>
+          <RippleButton type="button" role="menuitem" className={styles.shareMenuItem} onClick={downloadCard}>
             <Share2 size={14} aria-hidden="true" />
             Download image
-          </button>
-          <button type="button" role="menuitem" className={styles.shareMenuItem} onClick={copyLink}>
+          </RippleButton>
+          <RippleButton type="button" role="menuitem" className={styles.shareMenuItem} onClick={copyLink}>
             <Copy size={14} aria-hidden="true" />
             Copy link
-          </button>
-          <button type="button" role="menuitem" className={styles.shareMenuItem} onClick={shareToLinkedIn}>
+          </RippleButton>
+          <RippleButton type="button" role="menuitem" className={styles.shareMenuItem} onClick={shareToLinkedIn}>
             <Share2 size={14} aria-hidden="true" />
             Share on LinkedIn
-          </button>
-          <button type="button" role="menuitem" className={styles.shareMenuItem} onClick={shareToWhatsApp}>
+          </RippleButton>
+          <RippleButton type="button" role="menuitem" className={styles.shareMenuItem} onClick={shareToWhatsApp}>
             <MessageCircle size={14} aria-hidden="true" />
             Share on WhatsApp
-          </button>
+          </RippleButton>
         </div>
       ) : null}
 
