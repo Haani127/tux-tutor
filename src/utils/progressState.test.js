@@ -42,8 +42,12 @@ test('calculateLevelFromXp and calculateXpToNext match backend progression tiers
   assert.equal(calculateLevelFromXp(0), 1);
   assert.equal(calculateLevelFromXp(499), 1);
   assert.equal(calculateLevelFromXp(500), 2);
-  assert.equal(calculateXpToNext(1), 500);
-  assert.equal(calculateXpToNext(2), 1150);
+  // calculateXpToNext takes TOTAL xp and returns remaining XP within the
+  // current 500-XP level span (same model as the backend dashboard).
+  assert.equal(calculateXpToNext(0), 500);
+  assert.equal(calculateXpToNext(499), 1);
+  assert.equal(calculateXpToNext(500), 500);
+  assert.equal(calculateXpToNext(600), 400);
 });
 
 test('estimateMissionXpReward applies progressive hint penalty with 10 XP floor', () => {

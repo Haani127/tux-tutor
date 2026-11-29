@@ -1,62 +1,72 @@
 /* ==========================================================================
    WORLD BANNER & SNAKE PATH CONTAINER
-   Atmospheric gaming zone container with distinct world themes.
+   White Apple card with a muted per-module accent and a light path canvas.
    ========================================================================== */
 
 .banner {
-  border-radius: 18px;
-  overflow: hidden;
-  border: 1px solid var(--world-border);
-  background-color: var(--world-card-bg);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  transition:
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    transform 200ms ease;
   position: relative;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-normal) var(--ease-apple),
+    box-shadow var(--duration-normal) var(--ease-apple);
 }
 
 .banner:hover {
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-md);
 }
 
 .banner.current {
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.14), 0 0 20px var(--world-accent-glow);
+  border-color: color-mix(in srgb, var(--world-accent) 24%, transparent);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 32px color-mix(in srgb, var(--world-accent) 10%, transparent);
 }
 
 .banner.completed {
-  border-color: rgba(201, 168, 76, 0.35);
+  border-color: color-mix(in srgb, var(--color-gold) 30%, transparent);
 }
 
 .banner.locked {
-  opacity: 0.88;
-  border-color: rgba(255, 255, 255, 0.08);
-  background-color: #0b0f15;
+  background-color: color-mix(in srgb, var(--color-bg-elevated) 55%, var(--color-bg-surface));
+  border-color: var(--color-border-subtle);
+  box-shadow: var(--shadow-xs);
 }
 
 /* ── Header ─────────────────────────────────────────────────────────── */
 .header {
   width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
   background: transparent;
   border: none;
   cursor: pointer;
   text-align: left;
   outline: none;
-  transition: background-color 150ms ease;
+  transition: background-color var(--duration-fast) var(--ease-apple);
 }
 
 .header:hover {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--color-accent-wash);
 }
 
 .header:focus-visible {
-  outline: 2px solid var(--world-accent);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--world-accent);
+}
+
+.headerBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
 }
 
 .headerLeft {
@@ -64,34 +74,44 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-/* Zone Tag & Cleared Badge */
 .zoneTagRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--space-2);
+  row-gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.zoneTagLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .zoneTag {
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 600;
-  font-variant-caps: small-caps;
-  letter-spacing: 0.1em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
   padding: 0;
   border: none;
   background: transparent;
 }
 
 .zoneTagUnlocked {
-  color: rgba(201, 168, 76, 0.78);
+  color: var(--world-accent);
 }
 
 .zoneTagLocked {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--color-text-muted);
 }
 
 .clearedBadge {
@@ -100,66 +120,67 @@
   gap: 4px;
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #C9A84C;
-  background-color: #C9A84C20;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-gold-text);
+  background-color: var(--color-gold-muted);
   border: none;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
 }
 
-/* Study Material PDF Button */
+/* Study Material PDF button — neutral secondary pill */
 .pdfBtn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  margin-left: auto;
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--world-accent);
-  background-color: color-mix(in srgb, var(--world-accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--world-accent) 30%, transparent);
-  padding: 3px 10px;
-  border-radius: 5px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  text-transform: none;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    background-color var(--duration-fast) var(--ease-apple),
+    border-color var(--duration-fast) var(--ease-apple),
+    color var(--duration-fast) var(--ease-apple);
   line-height: 1;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pdfBtn:hover {
-  background-color: color-mix(in srgb, var(--world-accent) 22%, transparent);
-  border-color: color-mix(in srgb, var(--world-accent) 60%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--world-accent) 25%, transparent);
+  background-color: var(--color-bg-elevated);
+  border-color: var(--color-border-hover);
+  color: var(--color-text-primary);
 }
 
 .pdfBtn:focus-visible {
-  outline: 2px solid var(--world-accent);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 /* World Name */
 .worldName {
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  color: #FFFFFF;
-  letter-spacing: -0.015em;
-  margin: 2px 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-h3);
+  margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lockIconInline {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 
@@ -167,7 +188,7 @@
 .progressContainer {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--space-1);
   margin-top: 2px;
   max-width: 380px;
 }
@@ -175,46 +196,45 @@
 .progressBarRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .progressBarTrack {
   flex: 1;
   min-width: 0;
   height: 6px;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
+  background-color: var(--color-track);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .progressBarFill {
   height: 100%;
-  background-color: var(--color-gold);
-  box-shadow: 0 0 10px var(--color-gold-glow);
-  border-radius: 999px;
-  transition: width 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--world-accent);
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-slow) var(--ease-apple);
 }
 
 .progressPercent {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
 .progressLabel {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
-  font-weight: 500;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-regular);
 }
 
 /* Header Right: Tux + Chevron */
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   flex-shrink: 0;
 }
 
@@ -231,17 +251,17 @@
 }
 
 .chevron {
-  color: rgba(255, 255, 255, 0.6);
-  transition: color 150ms ease;
+  color: var(--color-text-muted);
+  transition: color var(--duration-fast) var(--ease-apple);
 }
 
 .header:hover .chevron {
-  color: #FFFFFF;
+  color: var(--color-text-primary);
 }
 
-/* ── Expanded Winding Snake Path Arena ──────────────────────────────── */
+/* ── Expanded Path Arena ─────────────────────────────────────────────── */
 .pathZone {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-border-subtle);
   position: relative;
   overflow: hidden;
   padding-bottom: 120px;
@@ -251,20 +271,20 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
   background-size: 24px 24px;
   pointer-events: none;
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .pathHeaderBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
-  background: rgba(0, 0, 0, 0.2);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: var(--space-3) var(--space-6);
+  background: var(--glass-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
   position: relative;
   z-index: 2;
 }
@@ -272,13 +292,12 @@
 .pathSubheader {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.68);
-  text-transform: none;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-text-secondary);
 }
 
 .pathIcon {
@@ -293,15 +312,15 @@
   margin: 0 auto;
 }
 
-/* ── Responsive Styling ─────────────────────────────────────────────── */
+/* ── Responsive ─────────────────────────────────────────────────────── */
 @media (max-width: 600px) {
   .header {
-    padding: 16px;
-    gap: 10px;
+    padding: var(--space-4);
+    gap: var(--space-2);
   }
 
   .worldName {
-    font-size: 18px;
+    font-size: var(--text-md);
   }
 
   .progressContainer {
@@ -310,5 +329,9 @@
 
   .pathArena {
     max-width: 100%;
+  }
+
+  .pathHeaderBar {
+    padding: var(--space-3) var(--space-4);
   }
 }

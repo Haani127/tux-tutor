@@ -1,52 +1,76 @@
 /* ==========================================================================
-   TUX TUTOR — CSS DESIGN TOKENS
-   Single source of truth. Never hardcode hex values in components.
+   TUX TUTOR — DESIGN TOKENS
+   Single source of truth for color, type, spacing, shape, elevation, motion.
+   Never hardcode raw values in component CSS — add a token here instead.
    ========================================================================== */
 
 @import './fonts.css';
 
 :root {
   /* ══════════════════════════════════════════════════════════════════════
-     COLOR TOKENS (Base Theme)
+     COLOR — Apple light theme
   ══════════════════════════════════════════════════════════════════════ */
 
-  /* === BACKGROUNDS === */
-  --color-bg-base:        #FBFBFD;   /* Apple's off-white page background */
-  --color-bg-surface:     #FFFFFF;   /* Cards, modals, panels, sidebar */
-  --color-bg-elevated:    #F5F5F7;   /* Hover states, dropdowns, secondary surfaces */
+  /* Backgrounds */
+  --color-bg-base:        #F5F5F7;   /* page canvas */
+  --color-bg-surface:     #FFFFFF;   /* cards, panels, sheets */
+  --color-bg-elevated:    #F2F2F5;   /* hover fills, tracks, inset surfaces */
+  --color-bg-secondary:   #F2F2F5;   /* legacy alias */
+  --color-bg-tertiary:    #EAEAEF;   /* pressed / deeper inset */
+  --color-bg-inverse:     #1D1D1F;   /* rare dark blocks inside light pages */
 
-  /* === BORDERS === */
-  --color-border-subtle:  #D2D2D7;   /* Dividers, input borders */
-  --color-border-focus:   #DC2626;   /* Focused input borders */
+  /* Hairlines & borders */
+  --color-border-subtle:  rgba(0, 0, 0, 0.06);  /* default hairline */
+  --color-border:         rgba(0, 0, 0, 0.08);
+  --color-border-hover:   rgba(0, 0, 0, 0.14);
+  --color-border-strong:  rgba(0, 0, 0, 0.12);  /* inputs, controls */
+  --color-border-focus:   #DC2626;
+  --color-accent-border:  rgba(220, 38, 38, 0.22);
+  --color-track:          rgba(0, 0, 0, 0.08);  /* progress tracks, rails */
 
-  /* === TEXT (Dark High-Contrast for Light Base) === */
-  --color-text-primary:   #1D1D1F;   /* Headings, main content (near-black) */
-  --color-text-secondary: #6E6E73;   /* Labels, subtext, placeholders (warm muted gray) */
-  --color-text-muted:     #86868B;   /* Disabled, hints */
+  /* Text */
+  --color-text-primary:   #1D1D1F;
+  --color-text-secondary: #6E6E73;
+  --color-text-muted:     #86868B;
+  --color-text-tertiary:  #86868B;   /* legacy alias */
+  --color-text-inverse:   #F5F5F7;
 
-  /* === ACCENT (Crimson) === */
-  --color-accent:         #DC2626;   /* Primary CTA, highlights, active states */
-  --color-accent-hover:   #B91C1C;   /* Button hover */
-  --color-accent-muted:   rgba(220, 38, 38, 0.08); /* Subtle accent backgrounds */
-  --color-accent-glow:    rgba(220, 38, 38, 0.12); /* Focus glow, shadows */
+  /* Accent — the single brand red */
+  --color-accent:         #DC2626;
+  --color-accent-hover:   #B91C1C;
+  --color-accent-active:  #991B1B;
+  --color-accent-tint:    #FEF2F2;
+  --color-accent-muted:   rgba(220, 38, 38, 0.08);
+  --color-accent-wash:    rgba(220, 38, 38, 0.05);
+  --color-accent-glow:    rgba(220, 38, 38, 0.14);
+  --color-accent-on-dark: #F87171;
+  --color-on-accent:      #FFFFFF;
 
-  /* === GOLD (Rewards, XP, Levels, Ranks, Milestones) === */
+  /* Reward gold — XP, levels, streaks, ranks */
   --color-gold:           #C9A84C;
+  --color-gold-text:      #A16207;   /* text-safe 4.92:1 on white */
   --color-gold-muted:     rgba(201, 168, 76, 0.14);
   --color-gold-glow:      rgba(201, 168, 76, 0.38);
 
-  /* === FEEDBACK === */
-  --color-success:        #15803D;   /* Success states */
-  --color-error:          #DC2626;   /* Validation errors */
-  --color-warning:        #B45309;   /* Warnings */
+  /* Semantic feedback — muted Apple tones */
+  --color-success:        #248A3D;
+  --color-success-muted:  rgba(36, 138, 61, 0.10);
+  --color-success-border: rgba(36, 138, 61, 0.25);
+  --color-warning:        #B25000;
+  --color-warning-muted:  rgba(178, 80, 0, 0.10);
+  --color-warning-border: rgba(178, 80, 0, 0.25);
+  --color-error:          #B91C1C;
+  --color-error-muted:    rgba(220, 38, 38, 0.08);
 
-  /* ── Core Brand Aliases ── */
-  --color-background:     #000000;
-  --color-primary:        #770600;
+  /* Legacy aliases (kept so older components keep rendering) */
+  --color-background:     #1D1D1F;
   --color-surface:        #161414;
-  --color-secondary-red:  #7A0401;
+  --color-terminal-bg:    #121011;
+  --color-terminal-bar:   #1E1A1A;
+  --color-terminal-text:  #F4EEEC;
+  --color-primary:        var(--color-accent);
+  --color-secondary-red:  var(--color-accent-hover);
   --color-dark-burgundy:  #4D0B08;
-  --color-deep-red:       #170001;
   --bg-app:               var(--color-bg-base);
   --bg-surface:           var(--color-bg-surface);
   --bg-panel-burgundy:    var(--color-accent-muted);
@@ -55,53 +79,63 @@
   --text-secondary:       var(--color-text-secondary);
 
   /* ══════════════════════════════════════════════════════════════════════
-     TYPOGRAPHY TOKENS
+     TYPOGRAPHY
   ══════════════════════════════════════════════════════════════════════ */
 
-  /* === FONT FAMILIES === */
-  --font-display:  -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  --font-body:     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
-  --font-mono:     'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
+  --font-sans:    var(--font-body);
+  --font-heading: var(--font-display);
+  --font-mono:    'SF Mono', 'JetBrains Mono', 'Fira Code', Menlo, monospace;
 
-  /* Legacy Font Aliases */
-  --font-sans:     var(--font-body);
-  --font-heading:  var(--font-display);
+  /* Scale */
+  --text-display: clamp(40px, 6vw, 72px);
+  --text-h2:      clamp(28px, 4vw, 48px);
+  --text-h3:      20px;
+  --text-body:    17px;
+  --text-caption: 13px;
+  --text-eyebrow: 11px;
 
-  /* === FONT SIZES === */
-  --text-xs:    0.75rem;     /* 12px — captions, legal */
-  --text-sm:    0.8125rem;   /* 13px — footnotes, metadata */
-  --text-base:  1rem;        /* 16px — body */
-  --text-md:    1.0625rem;   /* 17px */
-  --text-lg:    1.25rem;     /* 20px — subheadings */
-  --text-xl:    1.5rem;      /* 24px — section titles */
-  --text-2xl:   2rem;        /* 32px — page headings */
-  --text-3xl:   2.75rem;     /* 44px — hero / display */
-  --text-4xl:   3.5rem;      /* 56px — large display */
+  --text-xs:      12px;
+  --text-sm:      13px;
+  --text-base:    17px;
+  --text-md:      17px;
+  --text-lg:      20px;
+  --text-xl:      clamp(24px, 3vw, 32px);
+  --text-2xl:     clamp(28px, 4vw, 48px);
+  --text-3xl:     clamp(40px, 6vw, 72px);
+  --text-4xl:     56px;
 
-  /* Legacy Font Size Aliases */
+  /* Legacy size aliases */
   --text-overline: var(--text-xs);
   --text-small:    var(--text-sm);
-  --text-body:     var(--text-base);
-  --text-h3:       var(--text-lg);
-  --text-h2:       var(--text-xl);
-  --text-h1:       var(--text-2xl);
-  --text-display:  clamp(var(--text-2xl), 5vw, var(--text-4xl));
+  --text-h1:       32px;
 
-  /* === FONT WEIGHTS === */
-  --weight-thin:       300;
-  --weight-light:      300;
-  --weight-regular:    400;
-  --weight-medium:     500;
-  --weight-semibold:   600;
-  --weight-bold:       700;
+  /* Weights */
+  --weight-thin:     300;
+  --weight-light:    300;
+  --weight-regular:  400;
+  --weight-medium:   400;
+  --weight-semibold: 600;
+  --weight-bold:     700;
 
-  /* === LINE HEIGHTS === */
-  --leading-tight:   1.1;
+  /* Line heights */
+  --leading-display: 1.05;
+  --leading-h2:      1.10;
+  --leading-h3:      1.20;
+  --leading-tight:   1.10;
   --leading-snug:    1.25;
-  --leading-normal:  1.5;
+  --leading-normal:  1.50;
+  --leading-body:    1.65;
+  --leading-caption: 1.50;
   --leading-relaxed: 1.65;
 
-  /* === LETTER SPACING === */
+  /* Tracking */
+  --tracking-display: -0.025em;
+  --tracking-h2:      -0.02em;
+  --tracking-h3:      -0.01em;
+  --tracking-body:     0em;
+  --tracking-eyebrow:  0.08em;
   --tracking-tight:   -0.025em;
   --tracking-snug:    -0.01em;
   --tracking-normal:   0em;
@@ -109,7 +143,7 @@
   --tracking-widest:   0.08em;
 
   /* ══════════════════════════════════════════════════════════════════════
-     SPACING & LAYOUT SYSTEM
+     SPACING — 8px grid (4px half-step)
   ══════════════════════════════════════════════════════════════════════ */
   --space-1:   4px;
   --space-2:   8px;
@@ -124,21 +158,42 @@
   --space-20:  80px;
   --space-24:  96px;
 
-  /* === BORDER RADIUS === */
+  /* ══════════════════════════════════════════════════════════════════════
+     SHAPE
+  ══════════════════════════════════════════════════════════════════════ */
   --radius-xs:   4px;
   --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   16px;
-  --radius-xl:   20px;
-  --radius-2xl:  28px;
+  --radius-md:   12px;   /* controls */
+  --radius-lg:   16px;   /* small cards */
+  --radius-xl:   20px;   /* cards */
+  --radius-2xl:  24px;   /* hero cards */
+  --radius-card: 20px;
+  --radius-input: 12px;
   --radius-pill: 9999px;
 
   /* ══════════════════════════════════════════════════════════════════════
-     MOTION & TRANSITIONS
+     ELEVATION — soft layered shadows only
   ══════════════════════════════════════════════════════════════════════ */
-  --ease-apple:   cubic-bezier(0.25, 0.1, 0.25, 1.0);
-  --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1.0);
-  --ease-smooth:  cubic-bezier(0.4, 0.0, 0.2, 1.0);
+  --shadow-xs:        0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm:        0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md:        0 2px 6px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
+  --shadow-lg:        0 4px 12px rgba(0, 0, 0, 0.05), 0 24px 56px rgba(0, 0, 0, 0.08);
+  --shadow-hover:     0 2px 8px rgba(0, 0, 0, 0.05), 0 18px 40px rgba(0, 0, 0, 0.08);
+  --shadow-focus:     0 0 0 4px rgba(220, 38, 38, 0.16);
+
+  /* Frosted glass */
+  --glass-bg:     rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.60);
+  --color-grid-line: rgba(0, 0, 0, 0.025);
+  --glass-blur:   blur(20px) saturate(180%);
+
+  /* ══════════════════════════════════════════════════════════════════════
+     MOTION
+  ══════════════════════════════════════════════════════════════════════ */
+  --ease-apple:   cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out:     cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth:  cubic-bezier(0.4, 0, 0.2, 1);
 
   --duration-fast:    150ms;
   --duration-normal:  250ms;
@@ -148,41 +203,224 @@
   --transition-fast:   150ms var(--ease-apple);
   --transition-normal: 250ms var(--ease-apple);
 
-  /* === BORDER HELPERS === */
+  /* ══════════════════════════════════════════════════════════════════════
+     BORDERS & LAYOUT
+  ══════════════════════════════════════════════════════════════════════ */
   --border-subtle:       1px solid var(--color-border-subtle);
   --border-surface:      1px solid var(--color-border-subtle);
   --border-burgundy:     1px solid var(--color-accent-muted);
   --border-burgundy-mid: 1px solid rgba(220, 38, 38, 0.35);
   --border-focus:        2px solid var(--color-accent);
 
-  /* === LAYOUT SIZES === */
   --sidebar-width:   260px;
-  --rail-width:      320px;
+  --rail-width:      365px;
   --path-max-width:  620px;
+  --content-max:     1080px;
+}
+
+/* App-wide dark appearance. The mission workspace keeps its own warmer
+   graphite and amber palette below. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg-base: #111113;
+  --color-bg-surface: #1C1C1E;
+  --color-bg-elevated: #2C2C2E;
+  --color-bg-secondary: #252527;
+  --color-bg-tertiary: #333336;
+  --color-bg-inverse: #F5F5F7;
+
+  --color-border-subtle: rgba(255, 255, 255, 0.07);
+  --color-border: rgba(255, 255, 255, 0.10);
+  --color-border-hover: rgba(255, 255, 255, 0.18);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-border-focus: #F87171;
+  --color-accent-border: rgba(248, 113, 113, 0.30);
+  --color-track: rgba(255, 255, 255, 0.12);
+
+  --color-text-primary: #F5F5F7;
+  --color-text-secondary: #B8B8BE;
+  --color-text-muted: #929299;
+  --color-text-tertiary: #929299;
+  --color-text-inverse: #1D1D1F;
+
+  --color-accent: #F87171;
+  --color-accent-hover: #FCA5A5;
+  --color-accent-active: #FECACA;
+  --color-accent-tint: rgba(248, 113, 113, 0.14);
+  --color-accent-muted: rgba(248, 113, 113, 0.12);
+  --color-accent-wash: rgba(248, 113, 113, 0.07);
+  --color-accent-glow: rgba(248, 113, 113, 0.22);
+  --color-accent-on-dark: #FCA5A5;
+
+  --color-primary: #DC2626;
+  --color-on-accent: #FFFFFF;
+  --color-gold: #F2C766;
+  --color-gold-text: #F2C766;
+  --color-gold-muted: rgba(242, 199, 102, 0.14);
+  --color-gold-glow: rgba(242, 199, 102, 0.32);
+  --color-success: #4ADE80;
+  --color-success-muted: rgba(74, 222, 128, 0.12);
+  --color-warning: #FACC15;
+  --color-warning-muted: rgba(250, 204, 21, 0.12);
+  --color-error: #FF6B7A;
+  --color-error-muted: rgba(255, 107, 122, 0.12);
+
+  --color-background: #111113;
+  --color-surface: #1C1C1E;
+  --color-terminal-bg: #111113;
+  --color-terminal-bar: #1C1C1E;
+  --color-terminal-text: #F5F5F7;
+  --color-deep-red: #171315;
+  --color-dark-burgundy: #382A2C;
+  --glass-bg: rgba(35, 35, 38, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --color-grid-line: rgba(255, 255, 255, 0.035);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.28), 0 24px 56px rgba(0, 0, 0, 0.32);
+  --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.28), 0 18px 40px rgba(0, 0, 0, 0.30);
+  --shadow-focus: 0 0 0 4px rgba(248, 113, 113, 0.22);
+
+  --bg-base: var(--color-bg-base);
+  --bg-surface: var(--color-bg-surface);
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   MISSION WORKSPACE THEME (Section 2 Dark Luxury Editorial Identity)
-   Applied strictly to the terminal workspace without leaking white text to light pages.
+   MISSION WORKSPACE THEME — "Warm Graphite + Amber" (dark)
+   Applied strictly to the terminal workspace. The light theme above is
+   untouched, so nothing leaks back onto the light pages.
+
+   This is the *dark version of the brand*, not a second brand: the same
+   warm red→amber story as the brick + gold light theme, re-tuned for a
+   near-black base. No blue anywhere.
+
+   Two accent roles:
+     --color-primary  SOLID FILL for CTAs. Label is --color-on-accent
+                      (dark ink). 9.22:1 — white on amber would be 1.6:1.
+     --color-accent   TEXT, tab underline, focus ring (10.2:1 on surface)
    ══════════════════════════════════════════════════════════════════════ */
 [data-theme="workspace"] {
-  --color-background:     #000000;
-  --color-primary:        #770600;
-  --color-surface:        #161414;
-  --color-secondary-red:  #7A0401;
-  --color-dark-burgundy:  #4D0B08;
-  --color-deep-red:       #170001;
-  --color-text-primary:   #FFFFFF;
-  --color-text-secondary: #BCB3B3;
-  --color-text-muted:     #888888;
-  --color-border-subtle:  #261919;
-  --color-border-focus:   #770600;
+  color-scheme: dark;
+  /* ── Surfaces (warm, never blue-grey) ── */
+  --color-background:     #121011;
+  --color-surface:        #1E1A1A;
+  --color-terminal-bg:    #121011;
+  --color-terminal-bar:   #1E1A1A;
+  --color-terminal-text:  #F4EEEC;
+  --color-deep-red:       #161314;
+  --color-dark-burgundy:  #3A3132;
+  --color-bg-base:        var(--color-background);
+  --color-bg-surface:     var(--color-surface);
+  --color-bg-elevated:    #2A2424;
+  --color-bg-tertiary:    #332C2C;
+  --color-border-subtle:  #2E2627;
+  --color-border:         #3A3132;
+  --color-border-hover:   #4A4041;
+  --color-border-strong:  #3A3132;
+  --color-border-focus:   #F2C05C;
+  --color-track:          rgba(255, 255, 255, 0.10);
+
+  /* ── Text ── */
+  --color-text-primary:   #F4EEEC;
+  --color-text-secondary: #B9ABA7;
+  --color-text-muted:     #998B87;
+  --color-text-tertiary:  #998B87;
+  --color-text-inverse:   #1D1D1F;
+
+  /* ── Accent role + solid fills = amber ── */
+  --color-primary:        #E8B44A;
+  --color-secondary-red:  #F2C766;
+  --color-on-accent:      #241703;
+
+  --color-accent:         #F87171;
+  --color-accent-hover:   #FCA5A5;
+  --color-accent-active:  #FECACA;
+  --color-accent-tint:    #351819;
+  --color-accent-muted:   rgba(248, 113, 113, 0.12);
+  --color-accent-wash:    rgba(248, 113, 113, 0.06);
+  --color-accent-glow:    rgba(248, 113, 113, 0.24);
+  --color-accent-border:  rgba(248, 113, 113, 0.30);
+
+  /* ── Reward (XP, levels, streaks) ── */
+  --color-gold:           #E8B44A;
+  --color-gold-text:      #E8B44A;
+  --color-gold-muted:     rgba(232, 180, 74, 0.14);
+  --color-gold-glow:      rgba(232, 180, 74, 0.38);
+
+  /* ── Feedback (rose, so it never reads as the ember CTA) ── */
+  --color-success:        #4ADE80;
+  --color-success-muted:  rgba(74, 222, 128, 0.12);
+  --color-error:          #FF6B7A;
+  --color-error-muted:    rgba(255, 107, 122, 0.12);
+  --color-warning:        #F5B547;
+  --color-warning-muted:  rgba(245, 181, 71, 0.12);
+
+  /* ── Legacy aliases ── */
   --bg-app:               var(--color-background);
   --bg-surface:           var(--color-surface);
   --bg-panel-burgundy:    var(--color-deep-red);
   --bg-hover-burgundy:    var(--color-dark-burgundy);
   --text-primary:         var(--color-text-primary);
   --text-secondary:       var(--color-text-secondary);
-  background-color:       var(--color-background);
-  color:                  var(--color-text-primary);
+
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* Light mode for the full-screen mission preview and terminal. */
+[data-theme="workspace-light"] {
+  color-scheme: light;
+  --color-background: #F5F5F7;
+  --color-surface: #FFFFFF;
+  --color-terminal-bg: #FFFFFF;
+  --color-terminal-bar: #F2F2F5;
+  --color-terminal-text: #1D1D1F;
+  --color-deep-red: #FEF2F2;
+  --color-dark-burgundy: #FEE2E2;
+  --color-bg-base: var(--color-background);
+  --color-bg-surface: var(--color-surface);
+  --color-bg-elevated: #F2F2F5;
+  --color-bg-tertiary: #EAEAEF;
+  --color-border-subtle: rgba(0, 0, 0, 0.07);
+  --color-border: rgba(0, 0, 0, 0.10);
+  --color-border-hover: rgba(0, 0, 0, 0.16);
+  --color-border-strong: rgba(0, 0, 0, 0.14);
+  --color-border-focus: #DC2626;
+  --color-track: rgba(0, 0, 0, 0.10);
+  --color-text-primary: #1D1D1F;
+  --color-text-secondary: #6E6E73;
+  --color-text-muted: #86868B;
+  --color-text-tertiary: #86868B;
+  --color-text-inverse: #F5F5F7;
+  --color-primary: #DC2626;
+  --color-secondary-red: #B91C1C;
+  --color-on-accent: #FFFFFF;
+  --color-accent: #DC2626;
+  --color-accent-hover: #B91C1C;
+  --color-accent-active: #991B1B;
+  --color-accent-tint: #FEF2F2;
+  --color-accent-muted: rgba(220, 38, 38, 0.08);
+  --color-accent-wash: rgba(220, 38, 38, 0.05);
+  --color-accent-glow: rgba(220, 38, 38, 0.16);
+  --color-accent-border: rgba(220, 38, 38, 0.22);
+  --color-gold: #A16207;
+  --color-gold-text: #A16207;
+  --color-gold-muted: rgba(161, 98, 7, 0.10);
+  --color-gold-glow: rgba(161, 98, 7, 0.20);
+  --color-success: #15803D;
+  --color-success-muted: rgba(21, 128, 61, 0.10);
+  --color-error: #B91C1C;
+  --color-error-muted: rgba(185, 28, 28, 0.10);
+  --color-warning: #A16207;
+  --color-warning-muted: rgba(161, 98, 7, 0.10);
+  --bg-app: var(--color-background);
+  --bg-surface: var(--color-surface);
+  --bg-panel-burgundy: var(--color-deep-red);
+  --bg-hover-burgundy: var(--color-dark-burgundy);
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
 }

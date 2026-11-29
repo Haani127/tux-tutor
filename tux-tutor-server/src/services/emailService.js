@@ -41,21 +41,14 @@ async function sendPasswordResetEmail({ to, resetLink }) {
   const html = generateResetPasswordEmailHtml({ resetLink, email: to });
 
   try {
-    const info = await sendMail({
+    await sendMail({
       to,
       subject,
       html,
     });
-
-    console.log(`[EmailService] Password reset email dispatched to ${to}`);
-    return info;
   } catch (err) {
     console.error('[EmailService] Password reset dispatch failed:', err.message);
-    // In local dev, log the reset link prominently so the developer can proceed
-    console.log(`\n========================================================`);
-    console.log(`[DEV MODE PASSWORD RESET LINK]:`);
-    console.log(resetLink);
-    console.log(`========================================================\n`);
+    // Never log the reset link — it is bearer secret material.
     throw err;
   }
 }

@@ -1,6 +1,7 @@
 const express = require('express');
-const { getDashboard } = require('./dashboardController');
+const { getDashboard, getDailyMissionHandler, saveAchievements } = require('./dashboardController');
 const { authMiddleware } = require('../../middleware/auth');
+const { achievementLimiter } = require('../../src/middleware/rateLimiter');
 
 const router = express.Router();
 
@@ -10,5 +11,12 @@ const router = express.Router();
  * Protected by JWT auth middleware.
  */
 router.get('/', authMiddleware, getDashboard);
+router.post('/achievements', authMiddleware, achievementLimiter, saveAchievements);
+
+/**
+ * GET /api/dashboard/daily-mission
+ * Returns the Command of the Day.
+ */
+router.get('/daily-mission', authMiddleware, getDailyMissionHandler);
 
 module.exports = router;

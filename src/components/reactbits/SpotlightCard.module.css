@@ -1,0 +1,29 @@
+/* ReactBits SpotlightCard — CSS Modules adaptation */
+
+.spotlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--spot-opacity, 0);
+  background: radial-gradient(
+    180px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--spot-color) 16%, transparent),
+    transparent 70%
+  );
+  transition: opacity var(--duration-normal, 250ms) var(--ease-apple, ease);
+}
+
+.content {
+  display: contents;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light { transition: none; }
+}

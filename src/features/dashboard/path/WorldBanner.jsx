@@ -67,6 +67,16 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
     }
   };
 
+  // The card header is a div with button semantics so the Study Material
+  // button can live inside it without nesting <button> elements.
+  const handleHeaderKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      onToggle?.();
+    }
+  };
+
   // Determine world completion state
   const allMissionsDone = missions.length > 0 && missions.every((m) => m.status === 'completed');
   const bossDone = boss ? boss.status === 'completed' : true;
@@ -137,16 +147,20 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
       aria-label={`World ${orderIndex}: ${name}`}
     >
       {/* ── Banner Header ────────────────────────────────────────── */}
-      <button
-        type="button"
+      <div
         className={styles.header}
         onClick={onToggle}
+        onKeyDown={handleHeaderKeyDown}
+        role="button"
+        tabIndex={0}
         aria-expanded={isExpanded}
         aria-controls={`world-${id}-path`}
       >
-        <div className={styles.headerLeft}>
-          {/* Zone Overline Tag */}
-          <div className={styles.zoneTagRow}>
+        {/* Zone Overline Tag + Study Material pill — full-width row so the
+            pill sits at the card's far-right edge. */}
+        <div className={styles.zoneTagRow}>
+          {/* Left group: module label + cleared marker. */}
+          <div className={styles.zoneTagLeft}>
             <span
               className={`${styles.zoneTag} ${
                 isLockedWorld ? styles.zoneTagLocked : styles.zoneTagUnlocked
@@ -161,69 +175,73 @@ export default function WorldBanner({ world, isExpanded, onToggle }) {
                 Cleared
               </span>
             )}
-
-            {/* Study Material PDF button — shown for all worlds */}
-            {pdfUrl && (
-              <button
-                type="button"
-                className={styles.pdfBtn}
-                onClick={handleOpenPdf}
-                aria-label={`Open study material for ${name}`}
-                title="Open Study Material PDF"
-              >
-                <BookOpen size={12} strokeWidth={2.5} aria-hidden="true" />
-                Study Material
-              </button>
-            )}
           </div>
 
-          {/* World Name Title */}
-          <h3 className={styles.worldName}>
-            {isLockedWorld && <Lock size={18} strokeWidth={2} className={styles.lockIconInline} aria-hidden="true" />}
-            {name}
-          </h3>
+          {/* Study Material PDF button — far right of the card */}
+          {pdfUrl && (
+            <button
+              type="button"
+              className={styles.pdfBtn}
+              onClick={handleOpenPdf}
+              aria-label={`Open study material for ${name}`}
+              title="Open Study Material PDF"
+            >
+              <BookOpen size={12} strokeWidth={2.5} aria-hidden="true" />
+              Study Material
+            </button>
+          )}
+        </div>
 
-          {/* Progress Bar & Counter */}
-          <div className={styles.progressContainer}>
-            <div className={styles.progressBarRow}>
-              <div className={styles.progressBarTrack}>
-                <div
-                  className={styles.progressBarFill}
-                  style={{ width: `${Math.round(progress)}%` }}
-                />
+        <div className={styles.headerBody}>
+          <div className={styles.headerLeft}>
+            {/* World Name Title */}
+            <h3 className={styles.worldName}>
+              {isLockedWorld && <Lock size={18} strokeWidth={2} className={styles.lockIconInline} aria-hidden="true" />}
+              {name}
+            </h3>
+
+            {/* Progress Bar & Counter */}
+            <div className={styles.progressContainer}>
+              <div className={styles.progressBarRow}>
+                <div className={styles.progressBarTrack}>
+                  <div
+                    className={styles.progressBarFill}
+                    style={{ width: `${Math.round(progress)}%` }}
+                  />
+                </div>
+                {!isLockedWorld && (
+                  <span className={styles.progressPercent}>{Math.round(progress)}%</span>
+                )}
               </div>
-              {!isLockedWorld && (
-                <span className={styles.progressPercent}>{Math.round(progress)}%</span>
-              )}
+              <span className={styles.progressLabel}>
+                {isLockedWorld
+                  ? `Complete Module ${String(orderIndex - 1).padStart(2, '0')} to unlock`
+                  : `${completedCount} / ${totalMissionsCount} ${totalMissionsCount === 1 ? 'mission' : 'missions'} completed`}
+              </span>
             </div>
-            <span className={styles.progressLabel}>
-              {isLockedWorld
-                ? `Complete Module ${String(orderIndex - 1).padStart(2, '0')} to unlock`
-                : `${completedCount} / ${totalMissionsCount} ${totalMissionsCount === 1 ? 'mission' : 'missions'} completed`}
-            </span>
-          </div>
-        </div>
-
-        {/* Header Right: Tux Mascot + Chevron */}
-        <div className={styles.headerRight}>
-          <div className={styles.tuxContainer} aria-hidden="true">
-            <TuxModel
-              size={64}
-              animate={!isLockedWorld}
-              interactive={!isLockedWorld}
-              locked={isLockedWorld}
-            />
           </div>
 
-          <motion.div
-            className={styles.chevronWrap}
-            animate={{ rotate: isExpanded ? 180 : 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-          >
-            <ChevronDown size={20} className={styles.chevron} />
-          </motion.div>
+          {/* Header Right: Tux Mascot + Chevron */}
+          <div className={styles.headerRight}>
+            <div className={styles.tuxContainer} aria-hidden="true">
+              <TuxModel
+                size={64}
+                animate={!isLockedWorld}
+                interactive={!isLockedWorld}
+                locked={isLockedWorld}
+              />
+            </div>
+
+            <motion.div
+              className={styles.chevronWrap}
+              animate={{ rotate: isExpanded ? 180 : 0 }}
+              transition={{ duration: 0.25, ease: 'easeInOut' }}
+            >
+              <ChevronDown size={20} className={styles.chevron} />
+            </motion.div>
+          </div>
         </div>
-      </button>
+      </div>
 
       {/* ── Expanded Winding Snake Path ──────────────────────────── */}
       <AnimatePresence initial={false}>

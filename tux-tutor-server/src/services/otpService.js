@@ -5,6 +5,10 @@ const prisma = require('../../db');
 const OTP_EXPIRY_MINUTES = 5;
 const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
+// Keep in sync with the reset-password policy (>= 8 chars, no spaces).
+const PASSWORD_MIN_LENGTH = 8;
+const passwordIsAcceptable = (pw) =>
+  typeof pw === 'string' && pw.length >= PASSWORD_MIN_LENGTH && !/\s/.test(pw);
 
 /**
  * Validates cooldown and generates a cryptographically secure 6-digit OTP.
@@ -35,6 +39,12 @@ async function generateAndStoreOtp(email) {
 
   // 2. Generate cryptographically secure 6-digit OTP
   const otp = crypto.randomInt(100000, 1000000).toString();
+
+  // 2b. Only one active OTP per email: drop older unconsumed codes so old
+  // emails cannot be used after a newer one is issued.
+  await prisma.otp.deleteMany({
+    where: { email: normalizedEmail, consumedAt: null },
+  });
 
   // 3. Hash OTP before storing
   const otpHash = await bcrypt.hash(otp, 10);
@@ -150,7 +160,7 @@ async function verifyAndConsumeOtp({ email, otp, password, displayName }) {
       const uniqueSuffix = crypto.randomInt(100, 999);
       const generatedUsername = `${baseUsername || 'operative'}_${uniqueSuffix}`;
       
-      const userPassword = password && password.length >= 6
+      const userPassword = passwordIsAcceptable(password)
         ? await bcrypt.hash(password, 10)
         : await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
 
@@ -165,8 +175,8 @@ async function verifyAndConsumeOtp({ email, otp, password, displayName }) {
           streak: 1,
         },
       });
-    } else if (password && password.length >= 6) {
-      // If user provided a password and wants to update/set it
+    } else if (passwordIsAcceptable(password)) {
+      // If user provided a valid password and wants to update/set it
       const newPasswordHash = await bcrypt.hash(password, 10);
       existingUser = await tx.user.update({
         where: { id: existingUser.id },

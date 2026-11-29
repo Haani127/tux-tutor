@@ -1,43 +1,55 @@
 import { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import AppShell from './components/layout/AppShell';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import AppErrorBoundary from './components/AppErrorBoundary';
+import ProtectedRoute from './components/routing/ProtectedRoute';
+import PublicRoute from './components/routing/PublicRoute';
 import { AuthContext } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { useTheme } from './context/useTheme';
 import { UserProgressProvider } from './context/UserProgressContext';
 import { getStoredToken, clearStoredAuth } from './utils/auth';
-import { formatDisplayName, hasSavedName } from './utils/user';
+import { API_BASE } from './utils/api';
+import { hasSavedName } from './utils/user';
 import TuxLoader from './components/TuxLoader';
-import styles from './App.module.css';
+import RouteLoadingFallback from './components/RouteLoadingFallback';
 
 const AuthPage = lazy(() => import('./components/auth/AuthPage'));
 const NameSetupPage = lazy(() => import('./components/auth/NameSetupPage'));
 const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage'));
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage'));
+const BadgesPage = lazy(() => import('./features/badges/BadgesPage'));
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const ProfilePage = lazy(() => import('./features/profile/ProfilePage'));
+const PublicProfilePage = lazy(() => import('./features/profile/PublicProfilePage'));
+const RankingPage = lazy(() => import('./features/ranking/RankingPage'));
+const BossGalleryPage = lazy(() => import('./features/bosses/BossGalleryPage'));
+const AnalyticsPage = lazy(() => import('./features/admin/AnalyticsPage'));
 const SidebarPreviewPage = lazy(() => import('./features/sidebar-preview/SidebarPreviewPage'));
 const MissionPage = lazy(() => import('./features/mission/MissionPage'));
-
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
-
-function Placeholder({ title }) {
-  return (
-    <AppShell>
-      <div className={styles.placeholder}>
-        <span className={styles.placeholderOverline}>Coming soon</span>
-        <h1 className={styles.placeholderTitle}>{title}</h1>
-        <p className={styles.placeholderText}>
-          This page is under construction. Head back to{' '}
-          <a href="/dashboard">Learn</a>.
-        </p>
-      </div>
-    </AppShell>
-  );
-}
+const NotFoundPage = lazy(() => import('./features/utility/NotFoundPage'));
+const AccessDeniedPage = lazy(() => import('./features/utility/AccessDeniedPage'));
+const ServerErrorPage = lazy(() => import('./features/utility/ServerErrorPage'));
+const GeneralErrorPage = lazy(() => import('./features/utility/GeneralErrorPage'));
+const EmptyStatePage = lazy(() => import('./features/utility/EmptyStatePage'));
+const AboutPage = lazy(() => import('./features/about/AboutPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 /**
  * Root Application Router with Authentication & Protected Learning Dashboard.
+ *
+ * Single unified route table (no more parallel signed-in/signed-out trees):
+ * - AuthContext.Provider wraps everything, so ProtectedRoute / PublicRoute
+ *   and the status pages always read the real auth state.
+ * - PublicRoute bounces signed-in users away from /login and /register.
+ * - ProtectedRoute bounces signed-out users to /login instead of letting
+ *   protected paths fall through to the catch-all.
+ * - The catch-all is a smart 404: plain + "Go to Login" when signed out,
+ *   dashboard shell + "Back to Dashboard" when signed in.
  */
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { setTerminalFontSize } = useTheme();
   const [isInitializing, setIsInitializing] = useState(true);
   const [showLoader, setShowLoader] = useState(true);
   const [currentUser, setCurrentUser] = useState(() => {
@@ -124,6 +136,29 @@ function AppContent() {
     };
   }, []);
 
+  // Load account appearance preferences on sign-in so they apply throughout
+  // the app, not only after the learner visits Settings.
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!currentUser || !token) return undefined;
+    const controller = new AbortController();
+    fetch(`${API_BASE}/api/user/settings`, {
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!controller.signal.aborted && data?.settings) {
+          setTerminalFontSize(data.settings.terminalFontSize || 14);
+        }
+      })
+      .catch(() => {
+        // Stored browser preferences remain the fallback if the API is offline.
+      });
+    return () => controller.abort();
+  }, [currentUser?.id, setTerminalFontSize]);
+
   useEffect(() => {
     try {
       if (currentUser) {
@@ -169,6 +204,8 @@ function AppContent() {
     clearStoredAuth();
     setAuthSessionKey((k) => k + 1);
     setCurrentUser(null);
+    // Land on the sign-in screen after signing out
+    navigate('/login', { replace: true });
   };
 
   const handleProgressMutated = useCallback(() => {
@@ -176,111 +213,146 @@ function AppContent() {
   }, []);
 
   const handleNavigateToLoginFromReset = (email = '', notice = '') => {
-    try {
-      const cleanPath = window.location.pathname.replace('/reset-password', '') || '/';
-      window.history.replaceState({}, document.title, cleanPath);
-    } catch {
-      // ignore
-    }
     setPrefilledEmail(email);
     setAuthNotice(notice);
     setIsResetRoute(false);
     setResetToken('');
+    // Router-aware navigation — replaceState alone doesn't update the Routes location
+    navigate('/login', { replace: true });
   };
 
+  const userHasName = hasSavedName(currentUser);
+  const hasPrefillState = Boolean(location.state?.prefill);
+  const allowNameSetup = !userHasName || needsNameOnboarding || hasPrefillState;
+  const shouldForceOnboarding = needsNameOnboarding;
+  const isNameSetupRoute = location.pathname === '/onboarding/name' || shouldForceOnboarding;
+
   let content;
-  if (!currentUser) {
-    content = isResetRoute ? (
+  if (isResetRoute) {
+    // Password reset occupies the whole screen, outside the route table
+    content = (
       <ResetPasswordPage
         token={resetToken}
         onNavigateToLogin={handleNavigateToLoginFromReset}
       />
-    ) : (
-      <AuthPage
-        onAuthSuccess={handleAuthSuccess}
-        initialEmail={prefilledEmail}
-        initialNotice={authNotice}
-      />
     );
   } else {
-    const userHasName = hasSavedName(currentUser);
-    const hasPrefillState = Boolean(location.state?.prefill);
-    const allowNameSetup = !userHasName || needsNameOnboarding || hasPrefillState;
-    const shouldForceOnboarding = needsNameOnboarding;
-    const isNameSetupRoute = location.pathname === '/onboarding/name' || shouldForceOnboarding;
-
     content = (
       <AuthContext.Provider
         value={{ currentUser, onSignOut: handleSignOut, updateCurrentUser: setCurrentUser }}
       >
-        <UserProgressProvider
-          key={authSessionKey}
-          currentUser={currentUser}
-          onSyncUser={setCurrentUser}
-          onProgressMutated={handleProgressMutated}
-          pauseInitialSync={isNameSetupRoute}
-        >
-          <Routes>
+        <Routes>
+          {/* ── Public-only: signed-in users are bounced to the dashboard ── */}
+          <Route element={<PublicRoute />}>
             <Route
-              path="/onboarding/name"
+              path="/login"
               element={
-                allowNameSetup ? (
-                  <NameSetupPage onComplete={() => setNeedsNameOnboarding(false)} />
-                ) : (
-                  <Navigate to="/dashboard" replace />
-                )
+                <AuthPage
+                  onAuthSuccess={handleAuthSuccess}
+                  initialEmail={prefilledEmail}
+                  initialNotice={authNotice}
+                />
               }
             />
-            <Route path="/sidebar" element={<SidebarPreviewPage currentUser={currentUser} />} />
             <Route
-              path="/"
+              path="/register"
               element={
-                <Navigate to={shouldForceOnboarding ? '/onboarding/name' : '/dashboard'} replace />
+                <AuthPage
+                  onAuthSuccess={handleAuthSuccess}
+                  initialMode="signup"
+                  initialEmail={prefilledEmail}
+                  initialNotice={authNotice}
+                />
               }
             />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/missions/:id" element={<MissionPage />} />
-            <Route path="/terminal" element={<Navigate to="/missions/1" replace />} />
-            <Route path="/badges" element={<Placeholder title="Badges" />} />
-            <Route path="/bosses" element={<Placeholder title="Boss Challenges" />} />
-            <Route path="/ranking" element={<Placeholder title="Leaderboard" />} />
-            <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
+          </Route>
+
+          {/* ── Public for everyone: marketing & info pages ──────────────
+                 Landing bounces signed-in users straight to the dashboard
+                 via PublicRoute's <Navigate to="/dashboard" replace />. */}
+          <Route
+            path="/"
+            element={
+              <PublicRoute redirectTo="/dashboard">
+                <LandingPage />
+              </PublicRoute>
+            }
+          />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/u/:username" element={<PublicProfilePage />} />
+
+          {/* ── Protected area: everything behind sign-in ────────────────
+                 UserProgressProvider is scoped to this subtree; pages own
+                 their AppShell (existing convention). */}
+          <Route element={<ProtectedRoute />}>
             <Route
-              path="/profile"
               element={
-                <AppShell>
-                  <div className={styles.placeholder}>
-                    <span className={styles.placeholderOverline}>Active Session</span>
-                    <h1 className={styles.placeholderTitle}>
-                      {formatDisplayName(currentUser) || currentUser.email || currentUser.username}
-                    </h1>
-                    <p className={styles.placeholderText}>
-                      {currentUser.email ? `${currentUser.email} · ` : ''}
-                      Authenticated operative ID: <code>UID: {currentUser.id}</code>
-                    </p>
-                    <button
-                      type="button"
-                      className="apple-btn-secondary"
-                      onClick={handleSignOut}
-                      style={{ marginTop: '16px' }}
-                    >
-                      Sign Out
-                    </button>
-                  </div>
-                </AppShell>
+                <UserProgressProvider
+                  key={authSessionKey}
+                  currentUser={currentUser}
+                  onSyncUser={setCurrentUser}
+                  onProgressMutated={handleProgressMutated}
+                  pauseInitialSync={isNameSetupRoute}
+                >
+                  <Outlet />
+                </UserProgressProvider>
               }
-            />
-            <Route path="/settings" element={<Placeholder title="Settings" />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </UserProgressProvider>
+            >
+              {/* Name onboarding — protected but outside the app shell */}
+              <Route
+                path="/onboarding/name"
+                element={
+                  allowNameSetup ? (
+                    <NameSetupPage onComplete={() => setNeedsNameOnboarding(false)} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              {/* Learning area (inside the app shell via each page) */}
+              <Route path="/dashboard" element={<DashboardPage />} />
+              {/* "Learn" is the dashboard — Sidebar's primary nav item */}
+              <Route path="/learn" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/missions/:id" element={<MissionPage />} />
+              <Route path="/terminal" element={<Navigate to="/missions/1" replace />} />
+
+              {/* Badges collection — real page backed by UserProgressContext */}
+              <Route path="/badges" element={<BadgesPage />} />
+
+              {/* All-time leaderboard — ranked by XP on the backend */}
+              <Route path="/ranking" element={<RankingPage />} />
+              <Route path="/leaderboard" element={<RankingPage />} />
+
+              <Route path="/bosses" element={<BossGalleryPage />} />
+              <Route path="/admin/analytics" element={<AnalyticsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+
+              {/* Dev / utility routes */}
+              <Route path="/sidebar" element={<SidebarPreviewPage currentUser={currentUser} />} />
+              <Route path="/error" element={<ServerErrorPage />} />
+              <Route path="/general-error" element={<GeneralErrorPage />} />
+              <Route path="/empty-state" element={<EmptyStatePage />} />
+            </Route>
+          </Route>
+
+          {/* ── Status pages: smart shell — sidebar only when signed in ── */}
+          <Route path="/access-denied" element={<AccessDeniedPage statusCode={403} />} />
+          <Route path="/unauthorized" element={<AccessDeniedPage statusCode={401} />} />
+
+          {/* ── Catch-all: smart 404 ──
+                 Signed in → dashboard shell + "Back to Dashboard".
+                 Signed out → plain page + "Go to Login", no sidebar. */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </AuthContext.Provider>
     );
   }
 
   return (
     <>
-      <Suspense fallback={showLoader ? null : <TuxLoader />}>
+      <Suspense fallback={showLoader ? null : <RouteLoadingFallback pathname={location.pathname} />}>
         {content}
       </Suspense>
       {showLoader && (
@@ -298,8 +370,12 @@ function AppContent() {
  */
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <AppErrorBoundary>
+          <AppContent />
+        </AppErrorBoundary>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

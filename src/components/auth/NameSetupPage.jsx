@@ -4,10 +4,9 @@ import { ArrowRight, AlertCircle, Check, Pencil } from 'lucide-react';
 import TuxModel from '../TuxModel';
 import { useAuth } from '../../context/AuthContext';
 import { getStoredToken } from '../../utils/auth';
+import { API_BASE } from '../../utils/api';
 import { validateDisplayName } from '../../utils/user';
 import styles from './NameSetupPage.module.css';
-
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
 /**
  * NameSetupPage — onboarding screen shown after OTP signup when name is empty,

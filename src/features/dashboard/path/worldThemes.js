@@ -1,8 +1,8 @@
 /**
  * worldThemes.js — Visual themes for each World zone in the Tux Tutor learning path.
- * 
- * Provides distinct gradients, neon/accent colors, glowing path strokes,
- * and zone descriptors to create an immersive Duolingo/Mimo game-like progression.
+ *
+ * Tuned for the light Apple surface language: white cards, hairline borders,
+ * and a muted accent per module used only on small elements (tag, node, path).
  */
 
 /**
@@ -24,148 +24,148 @@
  */
 
 export const WORLD_THEMES = {
-  // World 1: Linux Basics (Terminal Green / Dark Slate)
+  // World 1: Linux Basics (muted emerald)
   1: {
     id: 1,
     slug: 'basics',
     zoneTag: 'MODULE 01 · TERMINAL SHELL',
-    bgGradient: 'linear-gradient(180deg, #0b151a 0%, #060c10 100%)',
-    cardBg: '#091319',
-    borderColor: 'rgba(16, 185, 129, 0.28)',
-    borderHover: 'rgba(16, 185, 129, 0.6)',
-    accent: '#10B981',         // Terminal phosphor emerald
-    accentHover: '#059669',
-    accentGlow: 'rgba(16, 185, 129, 0.45)',
-    pathStroke: '#10B981',
-    pathGlow: 'rgba(16, 185, 129, 0.6)',
-    headerColor: '#34D399',
-    tagBg: 'rgba(16, 185, 129, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#0F7B5F',
+    accentHover: '#0B6650',
+    accentGlow: 'rgba(15, 123, 95, 0.18)',
+    pathStroke: '#1E8E63',
+    pathGlow: 'rgba(30, 142, 99, 0.28)',
+    headerColor: '#0F7B5F',
+    tagBg: 'rgba(15, 123, 95, 0.08)',
   },
 
-  // World 2: Files & Directories (Deep Ocean Blue)
+  // World 2: Files & Directories (muted ocean blue)
   2: {
     id: 2,
     slug: 'files',
     zoneTag: 'MODULE 02 · FILESYSTEM HIERARCHY',
-    bgGradient: 'linear-gradient(180deg, #081728 0%, #040d17 100%)',
-    cardBg: '#061423',
-    borderColor: 'rgba(56, 189, 248, 0.28)',
-    borderHover: 'rgba(56, 189, 248, 0.6)',
-    accent: '#0EA5E9',         // Ocean sky cyan
-    accentHover: '#0284C7',
-    accentGlow: 'rgba(14, 165, 233, 0.45)',
-    pathStroke: '#38BDF8',
-    pathGlow: 'rgba(56, 189, 248, 0.6)',
-    headerColor: '#7DD3FC',
-    tagBg: 'rgba(14, 165, 233, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#0B6EA8',
+    accentHover: '#095A8A',
+    accentGlow: 'rgba(11, 110, 168, 0.18)',
+    pathStroke: '#1B7FB8',
+    pathGlow: 'rgba(27, 127, 184, 0.28)',
+    headerColor: '#0B6EA8',
+    tagBg: 'rgba(11, 110, 168, 0.08)',
   },
 
-  // World 3: Text Processing (Stream Violet / Amethyst)
+  // World 3: Text Processing (muted violet)
   3: {
     id: 3,
     slug: 'pipes',
     zoneTag: 'MODULE 03 · STREAMS & PIPELINES',
-    bgGradient: 'linear-gradient(180deg, #150b22 0%, #0b0513 100%)',
-    cardBg: '#12091e',
-    borderColor: 'rgba(168, 85, 247, 0.28)',
-    borderHover: 'rgba(168, 85, 247, 0.6)',
-    accent: '#A855F7',         // Stream purple
-    accentHover: '#9333EA',
-    accentGlow: 'rgba(168, 85, 247, 0.45)',
-    pathStroke: '#C084FC',
-    pathGlow: 'rgba(192, 132, 252, 0.6)',
-    headerColor: '#D8B4FE',
-    tagBg: 'rgba(168, 85, 247, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#6D4AAE',
+    accentHover: '#5A3B93',
+    accentGlow: 'rgba(109, 74, 174, 0.18)',
+    pathStroke: '#7C5CBF',
+    pathGlow: 'rgba(124, 92, 191, 0.28)',
+    headerColor: '#6D4AAE',
+    tagBg: 'rgba(109, 74, 174, 0.08)',
   },
 
-  // World 4: Permissions (Vault Gold & Bronze)
+  // World 4: Permissions (muted amber)
   4: {
     id: 4,
     slug: 'permissions',
     zoneTag: 'MODULE 04 · ACCESS & PERMISSIONS',
-    bgGradient: 'linear-gradient(180deg, #1c1306 0%, #0e0902 100%)',
-    cardBg: '#181005',
-    borderColor: 'rgba(245, 158, 11, 0.28)',
-    borderHover: 'rgba(245, 158, 11, 0.6)',
-    accent: '#F59E0B',         // Security amber
-    accentHover: '#D97706',
-    accentGlow: 'rgba(245, 158, 11, 0.45)',
-    pathStroke: '#FBBF24',
-    pathGlow: 'rgba(251, 191, 36, 0.6)',
-    headerColor: '#FDE68A',
-    tagBg: 'rgba(245, 158, 11, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#A16207',
+    accentHover: '#854D0E',
+    accentGlow: 'rgba(161, 98, 7, 0.16)',
+    pathStroke: '#B7791F',
+    pathGlow: 'rgba(183, 121, 31, 0.26)',
+    headerColor: '#A16207',
+    tagBg: 'rgba(161, 98, 7, 0.08)',
   },
 
-  // World 5: Processes (Runtime Engine Teal)
+  // World 5: Processes (muted teal)
   5: {
     id: 5,
     slug: 'processes',
     zoneTag: 'MODULE 05 · DAEMONS & RUNTIME',
-    bgGradient: 'linear-gradient(180deg, #051b19 0%, #020d0c 100%)',
-    cardBg: '#041715',
-    borderColor: 'rgba(20, 184, 166, 0.28)',
-    borderHover: 'rgba(20, 184, 166, 0.6)',
-    accent: '#14B8A6',         // Daemon teal
-    accentHover: '#0D9488',
-    accentGlow: 'rgba(20, 184, 166, 0.45)',
-    pathStroke: '#2DD4BF',
-    pathGlow: 'rgba(45, 212, 191, 0.6)',
-    headerColor: '#5EEAD4',
-    tagBg: 'rgba(20, 184, 166, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#0F766E',
+    accentHover: '#0B5F58',
+    accentGlow: 'rgba(15, 118, 110, 0.18)',
+    pathStroke: '#12857B',
+    pathGlow: 'rgba(18, 133, 123, 0.28)',
+    headerColor: '#0F766E',
+    tagBg: 'rgba(15, 118, 110, 0.08)',
   },
 
-  // World 6: Networking (Fiber Optic Indigo)
+  // World 6: Networking (muted indigo)
   6: {
     id: 6,
     slug: 'networking',
     zoneTag: 'MODULE 06 · PORTS & SOCKETS',
-    bgGradient: 'linear-gradient(180deg, #091228 0%, #030815 100%)',
-    cardBg: '#070f22',
-    borderColor: 'rgba(99, 102, 241, 0.28)',
-    borderHover: 'rgba(99, 102, 241, 0.6)',
-    accent: '#6366F1',         // Network indigo
-    accentHover: '#4F46E5',
-    accentGlow: 'rgba(99, 102, 241, 0.45)',
-    pathStroke: '#818CF8',
-    pathGlow: 'rgba(129, 140, 248, 0.6)',
-    headerColor: '#A5B4FC',
-    tagBg: 'rgba(99, 102, 241, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#4F46E5',
+    accentHover: '#4338CA',
+    accentGlow: 'rgba(79, 70, 229, 0.16)',
+    pathStroke: '#6366F1',
+    pathGlow: 'rgba(99, 102, 241, 0.26)',
+    headerColor: '#4F46E5',
+    tagBg: 'rgba(79, 70, 229, 0.08)',
   },
 
-  // World 7: Shell Scripting (Hacker Rose / Magenta)
+  // World 7: Shell Scripting (muted rose)
   7: {
     id: 7,
     slug: 'scripting',
     zoneTag: 'MODULE 07 · SCRIPTING AUTOMATION',
-    bgGradient: 'linear-gradient(180deg, #1e0714 0%, #0e0209 100%)',
-    cardBg: '#190510',
-    borderColor: 'rgba(244, 63, 94, 0.28)',
-    borderHover: 'rgba(244, 63, 94, 0.6)',
-    accent: '#F43F5E',         // Bash rose
-    accentHover: '#E11D48',
-    accentGlow: 'rgba(244, 63, 94, 0.45)',
-    pathStroke: '#FB7185',
-    pathGlow: 'rgba(251, 113, 133, 0.6)',
-    headerColor: '#FDA4AF',
-    tagBg: 'rgba(244, 63, 94, 0.12)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#BE123C',
+    accentHover: '#9F1239',
+    accentGlow: 'rgba(190, 18, 60, 0.16)',
+    pathStroke: '#D33A5C',
+    pathGlow: 'rgba(211, 58, 92, 0.26)',
+    headerColor: '#BE123C',
+    tagBg: 'rgba(190, 18, 60, 0.08)',
   },
 
-  // World 8: System Administration (Root Crimson)
+  // World 8: System Administration (brand crimson)
   8: {
     id: 8,
     slug: 'sysadmin',
     zoneTag: 'MODULE 08 · ROOT FORTRESS',
-    bgGradient: 'linear-gradient(180deg, #1b0505 0%, #0c0101 100%)',
-    cardBg: '#170303',
-    borderColor: 'rgba(220, 38, 38, 0.35)',
-    borderHover: 'rgba(220, 38, 38, 0.7)',
-    accent: '#DC2626',         // Root crimson
-    accentHover: '#B91C1C',
-    accentGlow: 'rgba(220, 38, 38, 0.55)',
-    pathStroke: '#EF4444',
-    pathGlow: 'rgba(239, 68, 68, 0.65)',
-    headerColor: '#FCA5A5',
-    tagBg: 'rgba(220, 38, 38, 0.15)',
+    bgGradient: 'linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-base) 72%)',
+    cardBg: 'var(--color-bg-surface)',
+    borderColor: 'var(--color-border-subtle)',
+    borderHover: 'var(--color-border-hover)',
+    accent: '#B42318',
+    accentHover: '#912018',
+    accentGlow: 'rgba(180, 35, 24, 0.16)',
+    pathStroke: '#C4362B',
+    pathGlow: 'rgba(196, 54, 43, 0.26)',
+    headerColor: '#B42318',
+    tagBg: 'rgba(180, 35, 24, 0.08)',
   },
 };
 

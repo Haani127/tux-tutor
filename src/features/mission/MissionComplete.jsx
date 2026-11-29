@@ -3,6 +3,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Flame, Award, ArrowRight, Home } from 'lucide-react';
 import TuxModel from '../../components/TuxModel';
+import ShareMenu from '../profile/ShareMenu';
+import { useUserProgress } from '../../context/userProgressStore';
 import styles from './MissionComplete.module.css';
 
 /**
@@ -11,6 +13,7 @@ import styles from './MissionComplete.module.css';
  */
 export default function MissionComplete({ result, mission, onNextMission }) {
   const navigate = useNavigate();
+  const progress = useUserProgress();
 
   const isAlreadyCompleted = Boolean(result?.alreadyCompleted || (result?.xpAwarded === 0 && result?.message));
   const xpEarned = result?.xpAwarded ?? 0;
@@ -18,6 +21,11 @@ export default function MissionComplete({ result, mission, onNextMission }) {
   const newLevel = result?.newLevel;
   const levelTitle = result?.levelTitle;
   const nextMission = result?.nextMission;
+  const isBoss = mission?.type === 'boss';
+  const user = progress?.user ?? {};
+  const shareUrl = typeof window === 'undefined' ? '' : user.username
+    ? `${window.location.origin}/u/${encodeURIComponent(user.username)}`
+    : window.location.origin;
 
   return (
     <div
@@ -35,9 +43,12 @@ export default function MissionComplete({ result, mission, onNextMission }) {
         {/* Celebration Header */}
         <div className={styles.header}>
           <span className={styles.eyebrow}>
-            {isAlreadyCompleted ? 'Already Completed' : 'Mission Accomplished'}
+            {isAlreadyCompleted ? 'Already Completed' : isBoss ? 'Boss Defeated' : 'Mission Accomplished'}
           </span>
-          <h2 className={styles.title}>{mission?.title || 'Terminal Mastery'}</h2>
+          <h2 className={styles.title}>{isBoss ? 'Challenge Complete' : mission?.title || 'Terminal Mastery'}</h2>
+          {isBoss && !isAlreadyCompleted && (
+            <p className={styles.bossMessage}>You cleared every stage of the {mission?.worldName || 'world'} challenge.</p>
+          )}
           {isAlreadyCompleted && (
             <p className={styles.alreadyCompletedNotice}>
               Already completed. No XP awarded this time
@@ -89,6 +100,20 @@ export default function MissionComplete({ result, mission, onNextMission }) {
 
         {/* Actions */}
         <div className={styles.actions}>
+          {!isAlreadyCompleted && (
+            <ShareMenu
+              url={shareUrl}
+              label="Share achievement"
+              cardData={{
+                name: user.displayName || user.name || user.username,
+                rank: progress?.data?.leaderboardRank,
+                level: newLevel || user.level,
+                xp: result?.totalXp ?? user.xp,
+                streak,
+                worldCompleted: isBoss ? (mission?.worldName || 'a world') : undefined,
+              }}
+            />
+          )}
           {nextMission ? (
             <button
               type="button"

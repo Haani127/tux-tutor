@@ -1,7 +1,9 @@
 // Icons: lucide-react only — do not mix libraries
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft, Snowflake } from 'lucide-react';
+import { useTheme } from '../../context/useTheme';
+import Toast from '../../components/ui/Toast';
 import PreviewPanel from './preview/PreviewPanel';
 import TerminalPanel from './terminal/TerminalPanel';
 import BootScreen from './BootScreen';
@@ -25,12 +27,19 @@ export default function MissionWorkspace({
   setCompletedSteps,
   revealedHints,
   totalHints,
+  askTuxUsed,
   onRevealHint,
   isRevealingHint,
+  onAskTux,
+  isAskingTux,
+  onRecordFailure,
   onCompleteMission,
   completionResult,
+  validationNonce,
+  onEnsureValidationNonce,
 }) {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const vm = useLinuxVM();
 
   // Desktop Split Pane state (default 45% left, 55% right)
@@ -48,10 +57,30 @@ export default function MissionWorkspace({
   const [completionError, setCompletionError] = useState(null);
   const [isRetryingCompletion, setIsRetryingCompletion] = useState(false);
   const [dismissedCelebrationFor, setDismissedCelebrationFor] = useState(null);
+  const [freezeToast, setFreezeToast] = useState(null);
+  // Nonce echoed by the validator's proof file; reused if completion needs a retry.
+  const validatedNonceRef = useRef(null);
 
   const missionStatus = completionResult ? 'completed' : 'active';
   const showCelebration =
     missionStatus === 'completed' && dismissedCelebrationFor !== completionResult;
+
+  // Streak freeze toast — fired when the server reports a freeze was spent.
+  const streakFreezeUsed = Boolean(completionResult?.streakFreezeUsed);
+  useEffect(() => {
+    if (streakFreezeUsed) {
+      setFreezeToast({
+        title: 'Streak Freeze Used',
+        message: 'Your streak was protected — Tux froze the missed day. Keep the momentum going!',
+      });
+    }
+  }, [streakFreezeUsed]);
+
+  useEffect(() => {
+    if (!freezeToast) return undefined;
+    const timer = window.setTimeout(() => setFreezeToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [freezeToast]);
 
   // Check window width for responsive layout
   useEffect(() => {
@@ -163,19 +192,22 @@ export default function MissionWorkspace({
       const passedSteps = await runStepChecks(vm, mission.steps);
       setCompletedSteps(passedSteps);
 
-      // 2. Run final validator
-      const validation = await runValidation(vm, mission);
+      // 2. Run final validator (substitutes the server-issued session nonce)
+      const sessionNonce = validationNonce || (await onEnsureValidationNonce?.());
+      const validation = await runValidation(vm, mission, { nonce: sessionNonce });
 
       if (validation.success) {
         // Complete mission
         try {
-          await onCompleteMission();
+          validatedNonceRef.current = validation.nonce;
+          await onCompleteMission(validation.nonce);
           setCompletionError(null);
         } catch (compErr) {
           console.error('[MissionWorkspace] Failed to record completion:', compErr);
           setCompletionError(compErr.message || 'Server error while recording completion.');
         }
       } else {
+        onRecordFailure?.();
         // Find unmet steps
         const totalSteps = mission.steps || [];
         const unmet = totalSteps.filter((s) => !passedSteps.includes(s.id));
@@ -207,7 +239,7 @@ export default function MissionWorkspace({
     if (isRetryingCompletion) return;
     setIsRetryingCompletion(true);
     try {
-      await onCompleteMission();
+      await onCompleteMission(validatedNonceRef.current);
       setCompletionError(null);
     } catch (err) {
       console.error('[MissionWorkspace] Retry completion failed:', err);
@@ -248,7 +280,7 @@ export default function MissionWorkspace({
   return (
     <div
       className={styles.workspaceRoot}
-      data-theme="workspace"
+      data-theme={theme === 'dark' ? 'workspace' : 'workspace-light'}
       ref={containerRef}
       style={{ '--drag-active': isDragging ? '1' : '0' }}
     >
@@ -323,8 +355,11 @@ export default function MissionWorkspace({
             completedSteps={completedSteps}
             revealedHints={revealedHints}
             totalHints={totalHints}
+            askTuxUsed={askTuxUsed}
             onRevealHint={onRevealHint}
             isRevealingHint={isRevealingHint}
+            onAskTux={onAskTux}
+            isAskingTux={isAskingTux}
             vm={vm}
           />
         </div>
@@ -378,6 +413,20 @@ export default function MissionWorkspace({
           mission={mission}
           onNextMission={handleNextMission}
         />
+      )}
+
+      {/* ── Streak Freeze Toast ───────────────────────────────────────── */}
+      {freezeToast && (
+        <div className={styles.toastWrap}>
+          <Toast
+            tone="info"
+            icon={Snowflake}
+            title={freezeToast.title}
+            onDismiss={() => setFreezeToast(null)}
+          >
+            {freezeToast.message}
+          </Toast>
+        </div>
       )}
 
       {/* ── Completion Request Error Dialog ────────────────────────────── */}

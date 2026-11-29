@@ -1,0 +1,103 @@
+/* ══════════════════════════════════════════════════════════════════════
+   EmptyState — reusable empty-data block. Tokens only; mirrors the
+   StatusPage visual language (accent overline chip, dimmed code figure,
+   centered column) but stays layout-neutral so it can be embedded in
+   cards, lists, and data sections as well as full status pages.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+  max-width: 100%;
+}
+
+.canvas {
+  display: grid;
+  place-items: center;
+}
+
+/* Small category chip — matches .statusOverline language */
+.overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+/* Oversized, dimmed figure (e.g. "0") — matches .statusCode */
+.code {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 7rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--color-border-subtle);
+  margin: 0;
+  user-select: none;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-tight);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.description {
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  max-width: 52ch;
+  line-height: var(--leading-relaxed);
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/* Staged entrance — mirrors --duration-enter used across the app */
+.emptyState > * {
+  animation: emptyStateEnter var(--duration-enter) var(--ease-apple) backwards;
+}
+
+.emptyState > *:nth-child(2) { animation-delay: 60ms; }
+.emptyState > *:nth-child(3) { animation-delay: 120ms; }
+.emptyState > *:nth-child(4) { animation-delay: 180ms; }
+.emptyState > *:nth-child(5) { animation-delay: 240ms; }
+.emptyState > *:nth-child(6) { animation-delay: 300ms; }
+
+@keyframes emptyStateEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emptyState > * {
+    animation: none;
+  }
+}

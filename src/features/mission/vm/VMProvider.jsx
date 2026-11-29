@@ -1,6 +1,8 @@
 import React, { createContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { loadCheerpX } from './cheerpxLoader';
 import { checkCrossOriginIsolation } from './isolationCheck';
+import { createCommandHistory } from './commandHistory';
+import { getStoredToken } from '../../../utils/auth';
 
 const VMContext = createContext(null);
 
@@ -206,7 +208,7 @@ async function mountAndVerifyLinuxVM(CheerpX, blockDevice, { forceResetOverlay =
   return { cx, idbDevice };
 }
 
-export function VMProvider({ children }) {
+export function VMProvider({ children, missionId }) {
   const [isReady, setIsReady] = useState(false);
   const [isBooting, setIsBooting] = useState(false);
   const [bootProgress, setBootProgress] = useState('Standby');
@@ -219,6 +221,7 @@ export function VMProvider({ children }) {
   const pendingTerminalChunksRef = useRef([]);
   const pendingTerminalBytesRef = useRef(0);
   const silentCollectorRef = useRef(null);
+  const outputListenersRef = useRef(new Set());
   const execQueueRef = useRef(new AsyncQueue());
   const bootPromiseRef = useRef(null);
   const shouldResetOnNextBootRef = useRef(false);
@@ -226,6 +229,20 @@ export function VMProvider({ children }) {
   const isAliveRef = useRef(true);
   const textDecoderRef = useRef(new TextDecoder('utf-8'));
   const textEncoderRef = useRef(new TextEncoder());
+  // Recent terminal commands, shared with the Ask Tux tab.
+  const commandHistory = useMemo(
+    () => createCommandHistory(10, (command) => {
+      if (!/^\s*sudo(?:\s|$)/i.test(command)) return;
+      const token = getStoredToken();
+      if (!token) return;
+      fetch(`/api/missions/${missionId}/commands`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ command }),
+      }).catch((err) => console.warn('[VMProvider] Could not record sudo command:', err));
+    }),
+    [missionId]
+  );
 
   // Cross origin isolation check
   const isolation = checkCrossOriginIsolation();
@@ -341,6 +358,8 @@ export function VMProvider({ children }) {
           const sendInput = cx.setCustomConsole(
             (buf) => {
               const bytes = new Uint8Array(buf);
+              const observedText = new TextDecoder('utf-8').decode(bytes);
+              outputListenersRef.current.forEach((listener) => listener(observedText));
               if (silentCollectorRef.current) {
                 silentCollectorRef.current(bytes);
               } else if (activeTerminalRef.current) {
@@ -399,6 +418,9 @@ export function VMProvider({ children }) {
     }
 
     const disposable = term.onData((data) => {
+      // Record keystrokes first so Ask Tux sees the command even if the shell
+      // is momentarily unavailable.
+      commandHistory.handleInput(data);
       if (cxReadFuncRef.current) {
         const encoded = textEncoderRef.current.encode(data);
         for (let i = 0; i < encoded.length; i++) {
@@ -413,6 +435,14 @@ export function VMProvider({ children }) {
         activeTerminalRef.current = null;
       }
     };
+  }, [commandHistory]);
+
+  // Recent terminal commands, consumed by the Ask Tux tab as context.
+  const getRecentCommands = useCallback(() => commandHistory.getRecent(), [commandHistory]);
+  const clearCommandHistory = useCallback(() => commandHistory.clear(), [commandHistory]);
+  const subscribeOutput = useCallback((listener) => {
+    outputListenersRef.current.add(listener);
+    return () => outputListenersRef.current.delete(listener);
   }, []);
 
   // Silent command execution
@@ -530,10 +560,12 @@ export function VMProvider({ children }) {
       if (res.exitCode === 127 || FATAL_LIB_ERROR_RE.test(res.stdout)) {
         throw new Error(res.stdout || 'Shell unavailable during reset');
       }
+      clearCommandHistory();
       return true;
     } catch (err) {
       if (FATAL_LIB_ERROR_RE.test(err?.message || '') || !cxRef.current) {
         console.warn('[CheerpX] Reset hit corrupted filesystem; rebuilding IDB overlay:', err);
+        clearCommandHistory();
         shellSessionIdRef.current += 1;
         cxRef.current = null;
         cxReadFuncRef.current = null;
@@ -544,7 +576,7 @@ export function VMProvider({ children }) {
       console.error('[CheerpX] Reset failed:', err);
       throw err;
     }
-  }, [runCommand, bootVM]);
+  }, [runCommand, bootVM, clearCommandHistory]);
 
   useEffect(() => {
     isAliveRef.current = true;
@@ -562,6 +594,8 @@ export function VMProvider({ children }) {
       isolation,
       bootVM,
       attachTerminal,
+      getRecentCommands,
+      subscribeOutput,
       runCommand,
       writeFile,
       readFile,
@@ -576,6 +610,8 @@ export function VMProvider({ children }) {
       isolation,
       bootVM,
       attachTerminal,
+      getRecentCommands,
+      subscribeOutput,
       runCommand,
       writeFile,
       readFile,

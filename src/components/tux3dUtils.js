@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import tuxModelUrl from '../assets/tux.glb?url';
+// Side-effect import: filters three's internal THREE.Clock deprecation
+// warning (raised by @react-three/fiber) before any R3F canvas mounts.
+import './silenceThreeDeprecations';
 
 export { tuxModelUrl };
 

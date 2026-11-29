@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useUserProgress } from '../../context/userProgressStore';
 import { clearStoredAuth } from '../../utils/auth';
 import { formatDisplayName } from '../../utils/user';
+import ThemeToggle from '../ui/ThemeToggle';
 import styles from './Sidebar.module.css';
 
 /**
@@ -274,6 +275,10 @@ export default function Sidebar({
                 <Settings size={15} />
                 <span>Settings</span>
               </button>
+
+              <div className={styles.popoverTheme}>
+                <ThemeToggle menuItem />
+              </div>
 
               <hr className={styles.divider} />
 

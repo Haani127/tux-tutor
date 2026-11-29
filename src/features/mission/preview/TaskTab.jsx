@@ -51,6 +51,15 @@ export default function TaskTab({ mission, completedSteps = [] }) {
         </div>
       )}
 
+      {isBoss && (
+        <div className={styles.stageProgress} aria-label={`Boss stage progress: ${doneCount} of ${totalSteps} complete`}>
+          <div className={styles.stageProgressLabel}><span>Boss stages</span><span>{doneCount} of {totalSteps}</span></div>
+          <div className={styles.stageTrack} role="progressbar" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={doneCount}>
+            <span style={{ width: `${totalSteps ? (doneCount / totalSteps) * 100 : 0}%` }} />
+          </div>
+        </div>
+      )}
+
       {/* ── Formatted Instructions ────────────────────────────────────── */}
       <div className={styles.instructionsContainer}>
         {mission.instructions ? (

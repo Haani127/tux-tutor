@@ -1,0 +1,437 @@
+/* ==========================================================================
+   BADGES — Apple light theme.
+   White surfaces, hairline borders, category colour used only as an accent.
+   ========================================================================== */
+
+.page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--color-text-primary);
+}
+
+/* ── Page title ──────────────────────────────────────────────────────── */
+
+.titleBlock {
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-h2);
+  line-height: var(--leading-h2);
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+/* ── Stats row ───────────────────────────────────────────────────────── */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.stat {
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-xs);
+  text-align: center;
+}
+
+.statValue {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.statGold { color: var(--color-gold-text); }
+.statAccent { color: var(--color-accent); }
+
+.statLabel {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ── Filters ─────────────────────────────────────────────────────────── */
+
+.filters {
+  margin-bottom: var(--space-6);
+  max-width: 100%;
+}
+
+/* ── Grid ────────────────────────────────────────────────────────────── */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .page { padding: 0; }
+  .stats { gap: var(--space-2); }
+  .stat { padding: var(--space-4) var(--space-2); border-radius: var(--radius-lg); }
+  .statValue { font-size: var(--text-lg); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+}
+
+@media (max-width: 340px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* ── Badge card ──────────────────────────────────────────────────────── */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 220px;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-body);
+  text-align: center;
+  color: var(--color-text-primary);
+  cursor: default;
+  transition:
+    transform var(--duration-normal) var(--ease-apple),
+    box-shadow var(--duration-normal) var(--ease-apple),
+    border-color var(--duration-normal) var(--ease-apple),
+    background-color var(--duration-normal) var(--ease-apple);
+}
+
+.card:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.cardEarned {
+  justify-content: center;
+  border-color: color-mix(in srgb, var(--badge-color) 32%, transparent);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 30px color-mix(in srgb, var(--badge-color) 10%, transparent);
+  cursor: pointer;
+}
+
+.cardEarned .description {
+  margin-bottom: 0;
+}
+
+.cardEarned:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: color-mix(in srgb, var(--badge-color) 45%, transparent);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.05),
+    0 18px 40px color-mix(in srgb, var(--badge-color) 16%, transparent);
+}
+
+.cardEarned:active {
+  transform: scale(0.99);
+}
+
+.cardLocked {
+  background-color: color-mix(in srgb, var(--color-bg-elevated) 55%, var(--color-bg-surface));
+  border-color: var(--color-border-subtle);
+  box-shadow: none;
+}
+
+.earnedCheck {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--color-success-muted);
+  color: var(--color-success);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--badge-color) 18%, transparent);
+  background-color: color-mix(in srgb, var(--badge-color) 10%, var(--color-bg-surface));
+  font-size: 30px;
+  line-height: 1;
+}
+
+.iconLocked {
+  filter: grayscale(100%);
+  opacity: 0.55;
+  border-color: var(--color-border-subtle);
+  background-color: var(--color-bg-elevated);
+}
+
+.name {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+/* ── Progress bar ────────────────────────────────────────────────────── */
+
+.progressWrap {
+  width: 100%;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.progressTrack {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-track);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--badge-color);
+  transition: width var(--duration-normal) var(--ease-apple);
+}
+
+.progressLabel {
+  margin: var(--space-2) 0 0;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Rarity pills ────────────────────────────────────────────────────── */
+
+.rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+}
+
+.rarity_common {
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+}
+
+.rarity_rare {
+  background-color: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+.rarity_legendary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-gold-muted);
+  color: var(--color-gold-text);
+}
+
+.rarity_legendary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  transform: translateX(-120%);
+  animation: shimmer 2.8s ease infinite;
+}
+
+@keyframes shimmer {
+  to { transform: translateX(120%); }
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────── */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-16) var(--space-4);
+  border: 1px dashed var(--color-border-hover);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+  text-align: center;
+}
+
+.emptyIcon {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: var(--space-2);
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.emptyText {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ── Toast ───────────────────────────────────────────────────────────── */
+
+.toastWrap {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  width: calc(100% - var(--space-8));
+  max-width: 380px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toastWrap > * {
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .toastWrap {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Detail modal ────────────────────────────────────────────────────── */
+
+.modal {
+  max-width: 400px;
+}
+
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: var(--space-2);
+}
+
+.modalIcon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--badge-color) 20%, transparent);
+  background-color: color-mix(in srgb, var(--badge-color) 12%, var(--color-bg-surface));
+  font-size: 38px;
+  line-height: 1;
+}
+
+.modalTitle {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-h3);
+  color: var(--color-text-primary);
+}
+
+.modalDescription {
+  margin: var(--space-2) 0 var(--space-5);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.modalPills {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.categoryPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+  text-transform: capitalize;
+}
+
+.modalDate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.modalDate svg {
+  color: var(--badge-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rarity_legendary::after { animation: none; }
+  .card,
+  .cardEarned:hover,
+  .cardEarned:active,
+  .progressFill { transition: none; transform: none; }
+}

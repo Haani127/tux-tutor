@@ -6,7 +6,8 @@ import TuxCanvasStage from './TuxCanvasStage';
 import { useNormalizedTuxScene, usePrefersReducedMotion } from './tux3dUtils';
 import styles from './TuxCelebration.module.css';
 
-const CONFETTI_COLORS = ['#E53E3E', '#FFFFFF', '#9CA3AF', '#DC2626', '#D1D5DB'];
+// Matches the "Warm Graphite + Amber" dark workspace: reward gold, amber accent, warm white.
+const CONFETTI_COLORS = ['#E8B44A', '#F2C766', '#F4EEEC', '#B9ABA7', '#FFD37A'];
 const TOTAL_DURATION_MS = 3500;
 const FADE_START_MS = 3150;
 const DISMISS_FADE_MS = 350;

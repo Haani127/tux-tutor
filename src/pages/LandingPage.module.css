@@ -1,0 +1,532 @@
+/* ══════════════════════════════════════════════════════════════════════
+   LandingPage styles — layout only, existing design tokens.
+   Global classes reused: .apple-eyebrow, .headline-accent/.headline-rest,
+   .apple-btn-primary/.apple-btn-secondary, .apple-link, .panel-burgundy,
+   .terminal-window/-header/-body/-prompt, h1/h2/h3/p type scale.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.page {
+  min-height: 100vh;
+  background-color: var(--color-bg-base);
+}
+
+/* ── Navbar ────────────────────────────────────────────────────────────── */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.navInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* Brand lockup — mirrors Sidebar .logo / .appTitle pattern */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--color-text-primary);
+  transition: opacity var(--duration-fast) var(--ease-apple);
+}
+
+.brand:hover {
+  opacity: 0.9;
+}
+
+.brandTitle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.brandTux {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.brandTutor {
+  font-weight: 600;
+  color: var(--color-gold-text);
+}
+
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Compact pill sizes so both actions fit the navbar height */
+.navSecondary {
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  padding: 8px 18px;
+}
+
+.navActions .apple-btn-primary {
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  padding: 9px 18px;
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+
+.hero {
+  padding: var(--space-4) var(--space-6) var(--space-20);
+}
+
+.heroInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.heroHeadline {
+  margin: 0;
+}
+
+.heroLead {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.heroHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.heroHint svg {
+  color: var(--color-success);
+}
+
+.heroVisual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.heroTux {
+  display: grid;
+  place-items: center;
+  margin-bottom: calc(-1 * var(--space-2));
+  position: relative;
+  z-index: 1;
+}
+
+/* Staged entrance — mirrors the StatusPage --duration-enter pattern */
+.heroCopy > *,
+.heroVisual > * {
+  animation: landingFadeUp var(--duration-enter) var(--ease-apple) backwards;
+}
+
+.heroCopy > *:nth-child(2) { animation-delay: 60ms; }
+.heroCopy > *:nth-child(3) { animation-delay: 120ms; }
+.heroCopy > *:nth-child(4) { animation-delay: 180ms; }
+.heroCopy > *:nth-child(5) { animation-delay: 240ms; }
+.heroVisual > *:nth-child(2) { animation-delay: 150ms; }
+
+@keyframes landingFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy > *,
+  .heroVisual > * {
+    animation: none;
+  }
+
+  .termCursor {
+    animation: none;
+  }
+}
+
+/* ── Terminal mockup helpers (colors match .terminal-* in theme.css) ──── */
+
+.termMuted {
+  color: #a0a0a0;
+}
+
+.termSuccess {
+  color: var(--color-success);
+}
+
+.termCursor {
+  display: inline-block;
+  width: 9px;
+  height: 15px;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background-color: #f0f0f0;
+  animation: termBlink 1.2s steps(2, start) infinite;
+}
+
+@keyframes termBlink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
+
+.section {
+  padding: var(--space-20) var(--space-6);
+}
+
+.sectionAlt {
+  padding: var(--space-20) var(--space-6);
+  background-color: var(--color-bg-elevated);
+}
+
+.sectionInner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Features use a wider canvas so each of the four cards gets more presence. */
+.sectionInnerWide {
+  max-width: 1320px;
+}
+
+.sectionHeader {
+  max-width: 640px;
+  margin: 0 auto var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+}
+
+.sectionHeader h2 {
+  margin: 0;
+}
+
+.sectionLead {
+  margin: 0;
+  max-width: 52ch;
+}
+
+/* ── Features ──────────────────────────────────────────────────────────── */
+
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.featureCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 340px;
+  padding: var(--space-10);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03); /* mirrors .panel-surface */
+  transition:
+    transform var(--duration-fast) var(--ease-apple),
+    box-shadow var(--duration-fast) var(--ease-apple);
+}
+
+.featureCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+}
+
+.featureCard h3 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.featureCard p {
+  margin: 0;
+  font-size: 16px;
+  line-height: var(--leading-relaxed);
+}
+
+.featureIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+.featureIcon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ── How it works ──────────────────────────────────────────────────────── */
+
+.stepsGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-10);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.step h3 {
+  margin: 0;
+}
+
+.step p {
+  margin: 0;
+  font-size: 15px;
+  line-height: var(--leading-relaxed);
+}
+
+/* Gold chip — mirrors .statusOverline language */
+.stepChip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-gold-muted);
+  color: var(--color-gold-text);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+/* ── CTA banner ────────────────────────────────────────────────────────── */
+
+.ctaBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.ctaMood {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ctaCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.ctaCopy h2 {
+  margin: 0;
+}
+
+.ctaCopy p {
+  margin: 0;
+  max-width: 48ch;
+}
+
+.ctaActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────── */
+
+.footer {
+  padding: var(--space-12) var(--space-6);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.footerInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.footerBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footerLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.footerCopy {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .featureGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .hero {
+    padding: var(--space-12) var(--space-6) var(--space-4);
+  }
+
+  .heroInner {
+    grid-template-columns: 1fr;
+    gap: var(--space-12);
+  }
+
+  .heroCopy {
+    align-items: center;
+    text-align: center;
+  }
+
+  .heroLead {
+    max-width: 52ch;
+  }
+
+  .heroActions {
+    justify-content: center;
+  }
+
+  .heroVisual {
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .ctaBanner {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-2);
+    padding: var(--space-12) var(--space-2);
+  }
+
+  .ctaCopy {
+    align-items: center;
+  }
+}
+
+@media (max-width: 800px) {
+  .stepsGrid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .navActions {
+    gap: var(--space-2);
+  }
+
+  .navInner {
+    padding: var(--space-4) var(--space-4);
+  }
+
+  .brandTitle {
+    font-size: 18px;
+  }
+
+  .navSecondary {
+    padding: 7px 14px;
+  }
+
+  .navActions .apple-btn-primary {
+    padding: 8px 14px;
+  }
+
+  .section,
+  .sectionAlt {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .sectionHeader {
+    margin-bottom: var(--space-10);
+  }
+
+  .featureGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .featureCard {
+    padding: var(--space-6);
+  }
+
+  .footerInner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: var(--space-4);
+  }
+}

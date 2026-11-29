@@ -4,6 +4,7 @@ import { AlertTriangle, RefreshCw, Terminal } from 'lucide-react';
 import TuxModel from '../../components/TuxModel';
 import ProgressBar from '../../components/ui/ProgressBar';
 import styles from './BootScreen.module.css';
+import { useTheme } from '../../context/useTheme';
 
 /**
  * BootScreen — Editorial loading screen during CheerpX VM boot.
@@ -11,10 +12,12 @@ import styles from './BootScreen.module.css';
  */
 export default function BootScreen({ progress, error, onRetry }) {
   const isError = Boolean(error);
+  const { theme } = useTheme();
 
   return (
     <div
       className={styles.bootScreen}
+      data-theme={theme === 'dark' ? 'workspace' : 'workspace-light'}
       role="status"
       aria-live="polite"
       aria-label={isError ? 'Virtual machine boot error' : 'Starting Linux virtual machine'}

@@ -1,0 +1,175 @@
+/* ══════════════════════════════════════════════════════════════════════
+   TuxMood — expressive 2D Tux mascot poses for status / utility pages.
+   Ambient, mood-specific micro-animations; fully reduced-motion safe.
+   Shares the 240×260 viewBox across every pose so `size` is consistent.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.moodSvg {
+  display: block;
+  overflow: visible;
+}
+
+/* ── 404 · confused — head tilt wobble + floating question marks ────── */
+.confusedTux {
+  transform: rotate(-8deg);
+  transform-origin: 120px 250px;
+  animation: confusedTilt 3.2s var(--ease-apple, ease-in-out) infinite alternate;
+}
+
+@keyframes confusedTilt {
+  from { transform: rotate(-11deg); }
+  to   { transform: rotate(-5deg); }
+}
+
+.qmark1,
+.qmark2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qFloat 2.6s ease-in-out infinite;
+}
+
+.qmark2 { animation-delay: 1.3s; }
+
+@keyframes qFloat {
+  0%, 100% { opacity: 0; transform: translateY(4px) scale(0.85); }
+  35%      { opacity: 1; transform: translateY(-2px) scale(1); }
+  70%      { opacity: 0.9; transform: translateY(-7px) scale(1); }
+}
+
+/* ── 500 · panicked — shiver + flames, sparks and flying sweat ──────── */
+.panickedTux { animation: shiver 0.16s linear infinite alternate; }
+
+@keyframes shiver {
+  from { transform: translateX(-1px); }
+  to   { transform: translateX(1px); }
+}
+
+.flameL,
+.flameR {
+  animation: flameFlicker 0.55s ease-in-out infinite alternate;
+}
+
+.flameL { transform-origin: 57px 246px; }
+.flameR { transform-origin: 183px 246px; animation-duration: 0.7s; animation-delay: 0.2s; }
+
+@keyframes flameFlicker {
+  from { transform: scaleY(0.82) scaleX(1.04); opacity: 0.85; }
+  to   { transform: scaleY(1.12) scaleX(0.96); opacity: 1; }
+}
+
+.spark,
+.sparkB,
+.sparkC,
+.sparkA,
+.sparkD {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkTwinkle 1.5s ease-in-out infinite;
+}
+
+.sparkB { animation-delay: 0.5s; }
+.sparkC { animation-delay: 0.9s; }
+.sparkD { animation-delay: 0.7s; }
+
+@keyframes sparkTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50%      { opacity: 1; transform: scale(1.1); }
+}
+
+.sweat1,
+.sweat2 { animation: sweatFall 1.7s ease-in infinite; }
+
+.sweat2 { animation-delay: 0.85s; }
+
+@keyframes sweatFall {
+  0%   { opacity: 0; transform: translateY(-4px); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(26px); }
+}
+
+/* ── 403 · stern — planted stop sign pulse ──────────────────────────── */
+.stopSign {
+  transform-origin: 206px 250px;
+  animation: stopPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes stopPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.045); }
+}
+
+/* ── General Error · sad — slow sway + falling tear ─────────────────── */
+.sadTux {
+  transform: rotate(-1deg) translateY(2px);
+  transform-origin: 120px 250px;
+  animation: sadSway 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes sadSway {
+  from { transform: rotate(-2.5deg) translateY(0); }
+  to   { transform: rotate(1.5deg) translateY(4px); }
+}
+
+.tear { animation: tearFall 2.8s ease-in infinite; }
+
+@keyframes tearFall {
+  0%   { opacity: 0; transform: translateY(-2px); }
+  20%  { opacity: 0.9; }
+  70%  { opacity: 0.7; transform: translateY(30px); }
+  100% { opacity: 0; transform: translateY(38px); }
+}
+
+/* ── Empty State · bored — breathing, foot tapping, clock hand ──────── */
+.boredTux {
+  transform-origin: 120px 260px;
+  animation: boredBreath 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes boredBreath {
+  from { transform: scale(1, 1); }
+  to   { transform: scale(1.012, 0.988); }
+}
+
+.tapFoot {
+  transform-origin: 68px 254px;
+  animation: footTap 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes footTap {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(11deg); }
+}
+
+.clockHand {
+  transform-origin: 215px 243px;
+  animation: clockSpin 4.5s linear infinite;
+}
+
+@keyframes clockSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── About · happy — gentle bounce + waving flipper ─────────────────── */
+.happyTux { animation: happyBounce 2.2s ease-in-out infinite alternate; }
+
+@keyframes happyBounce {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-5px); }
+}
+
+.waveArm {
+  transform-origin: 178px 140px;
+  animation: wave 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from { transform: rotate(-6deg); }
+  to   { transform: rotate(16deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moodSvg,
+  .moodSvg * {
+    animation: none !important;
+  }
+}

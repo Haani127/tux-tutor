@@ -138,13 +138,12 @@ export function UserButton({
           padding: "8px 10px",
           borderRadius: "8px",
           border: "none",
-          background: isOpen ? "rgba(220, 38, 38, 0.06)" : "transparent",
+          background: isOpen ? "var(--color-accent-muted)" : "transparent",
           cursor: "pointer",
           transition: "background 150ms ease",
-          outline: "none",
         }}
         onMouseEnter={(e) => {
-          if (!isOpen) (e.currentTarget as HTMLElement).style.background = "rgba(220, 38, 38, 0.04)";
+          if (!isOpen) (e.currentTarget as HTMLElement).style.background = "var(--color-accent-wash)";
         }}
         onMouseLeave={(e) => {
           if (!isOpen) (e.currentTarget as HTMLElement).style.background = "transparent";
@@ -158,8 +157,8 @@ export function UserButton({
               width: "30px",
               height: "30px",
               borderRadius: "50%",
-              backgroundColor: "#fee2e2",
-              color: "#991b1b",
+              backgroundColor: "var(--color-accent-tint)",
+              color: "var(--color-accent-hover)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -167,7 +166,7 @@ export function UserButton({
               fontWeight: 700,
               letterSpacing: "0.03em",
               flexShrink: 0,
-              border: "1px solid rgba(220, 38, 38, 0.2)",
+              border: "1px solid var(--color-accent-border)",
             }}
           >
             {avatarInitials}
@@ -191,7 +190,7 @@ export function UserButton({
             </span>
             <span
               data-testid="user-level"
-              style={{ fontSize: "11px", color: "#dc2626", fontWeight: 500 }}
+              style={{ fontSize: "11px", color: "var(--color-accent)", fontWeight: 500 }}
             >
               Lv.{level}
             </span>

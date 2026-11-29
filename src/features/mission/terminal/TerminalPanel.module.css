@@ -1,10 +1,16 @@
+/* Terminal window — floating macOS-style surface inside the dark workspace. */
+
 .terminalPanel {
   display: flex;
   flex-direction: column;
-  height: 100%;
   width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--shadow-md);
 }
 
 .terminalContainer {
@@ -17,51 +23,106 @@
 }
 
 .terminalContainer:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.terminalTip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-accent-border);
+  background: var(--color-accent-wash);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  animation: tipEnter var(--duration-fast) var(--ease-apple);
+}
+
+.terminalTip strong { flex: 0 0 auto; color: var(--color-accent); font-weight: var(--weight-semibold); }
+
+@keyframes tipEnter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminalTip { animation: none; }
 }
 
 .terminalFooter {
-  height: 32px;
+  min-height: 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
   padding: 0 var(--space-4);
   background-color: var(--color-surface);
-  border-top: 1px solid var(--color-dark-burgundy);
+  border-top: 1px solid var(--color-border-subtle);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  font-size: 11px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .kbNotice {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-secondary);
-  opacity: 0.75;
+  gap: 6px;
+  color: var(--color-text-muted);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .kbNotice kbd {
-  background-color: var(--color-background);
-  border: 1px solid var(--color-dark-burgundy);
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
-  padding: 1px 4px;
+  padding: 1px 5px;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--color-text-primary);
-}
-
-.creditLine {
   color: var(--color-text-secondary);
 }
 
+.creditLine {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .creditLink {
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color var(--duration-fast) var(--ease-apple);
 }
 
 .creditLink:hover {
-  color: var(--color-secondary-red);
+  color: var(--color-text-primary);
+}
+
+.creditLink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent);
+  border-radius: 2px;
+}
+
+@media (max-width: 880px) {
+  .terminalPanel {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .terminalFooter {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .kbNotice {
+    display: none;
+  }
 }

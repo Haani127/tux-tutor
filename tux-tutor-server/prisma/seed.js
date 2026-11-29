@@ -7,7 +7,30 @@
  */
 
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const { completeMissionContent } = require('./missionContent');
 const prisma = new PrismaClient();
+
+/**
+ * ── Server-verified validation proof ──────────────────────────────────────
+ * POST /api/missions/:id/start issues a random per-session nonce. The client
+ * substitutes it into the mission's `validateScript` wherever `{{nonce}}`
+ * appears, and the script echoes it into the VM. The client returns the value
+ * to POST /api/missions/:id/complete, where the server compares it.
+ *
+ * Every seeded mission gets the proof appended automatically so a validator
+ * can never be stored without it.
+ */
+const NONCE_PLACEHOLDER = '{{nonce}}';
+const NONCE_PROOF_FILE = '~/.tux_validation_nonce';
+
+function withNonceProof(script) {
+  if (typeof script !== 'string' || script.trim() === '') return script;
+  const trimmed = script.trim();
+  if (trimmed.includes(NONCE_PLACEHOLDER)) return trimmed;
+  return `${trimmed} && echo '${NONCE_PLACEHOLDER}' > ${NONCE_PROOF_FILE}`;
+}
 
 const WORLDS = [
   {
@@ -312,9 +335,149 @@ const WORLDS = [
   },
 ];
 
+for (const world of WORLDS) {
+  world.missions = world.missions.map((mission) => {
+    const complete = completeMissionContent(world.id, mission);
+    if (!complete.instructions.trimStart().startsWith('#')) {
+      complete.instructions = `### ${complete.title}\n\n${complete.instructions}`;
+    }
+    complete.hints = complete.hints.slice(0, 3);
+    return complete;
+  });
+}
+
+/**
+ * ── All-time leaderboard demo users ────────────────────────────────────────
+ * Ten learners so the Ranking page has a populated podium out of the box.
+ * Idempotent: keyed by email, so re-running the seed updates XP/level in place
+ * instead of creating duplicates. Madhavan (the real account) is untouched.
+ *
+ * Levels use the app's single progression model:
+ *   level = max(1, floor(xp / 500) + 1)
+ */
+const LEADERBOARD_USERS = [
+  { name: 'Arjun Kumar',    xp: 1850, streak: 24 },
+  { name: 'Priya Sharma',   xp: 1620, streak: 21 },
+  { name: 'Karthik Raj',    xp: 1475, streak: 18 },
+  { name: 'Ananya Iyer',    xp: 1310, streak: 16 },
+  { name: 'Rahul Menon',    xp: 1120, streak: 14 },
+  { name: 'Sneha Patel',    xp: 940,  streak: 12 },
+  { name: 'Vikram Singh',   xp: 780,  streak: 10 },
+  { name: 'Divya Nair',     xp: 610,  streak: 8 },
+  { name: 'Surya Prakash',  xp: 430,  streak: 5 },
+  { name: 'Meera Krishnan', xp: 250,  streak: 3 },
+];
+
+function levelFromXp(xp) {
+  return Math.max(1, Math.floor((Number(xp) || 0) / 500) + 1);
+}
+
+function leaderboardUsername(name) {
+  return name.toLowerCase().replace(/\s+/g, '.');
+}
+
+async function seedLeaderboardUsers() {
+  // One shared, random dummy password hash for all demo accounts. The secret
+  // is discarded, so these leaderboard-only users cannot be signed into.
+  const demoPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+
+  for (const [index, entry] of LEADERBOARD_USERS.entries()) {
+    const username = leaderboardUsername(entry.name);
+    const email = `${username}@tux-tutor.demo`;
+    const level = levelFromXp(entry.xp);
+
+    await prisma.user.upsert({
+      where: { email },
+      update: {
+        displayName: entry.name,
+        xp: entry.xp,
+        level,
+        streak: entry.streak,
+        streakCurrent: entry.streak,
+        streakBest: entry.streak,
+        // Rotate the throwaway hash on every seed so demo accounts stay
+        // unloginable even if an old seed used a known password.
+        password: demoPassword,
+      },
+      create: {
+        username,
+        email,
+        displayName: entry.name,
+        password: demoPassword,
+        xp: entry.xp,
+        level,
+        streak: entry.streak,
+        streakCurrent: entry.streak,
+        streakBest: entry.streak,
+        // Deterministic creation dates keep tie-breaks stable across runs.
+        createdAt: new Date(Date.UTC(2026, 0, 1 + index, 9, 0, 0)),
+      },
+    });
+  }
+
+  console.log(`  ✓ Leaderboard: ${LEADERBOARD_USERS.length} demo learners`);
+}
+
+/**
+ * Fail-closed guard: every mission must ship interactive steps AND a validator.
+ * `runValidation` refuses to pass a mission without a `validateScript`, so seeding
+ * an incomplete mission would ship a mission nobody can complete.
+ *
+ * Throws before any database writes so the seed aborts atomically.
+ */
+function assertMissionsAreValidatable(worlds) {
+  const invalid = [];
+
+  for (const world of worlds) {
+    for (const mission of world.missions) {
+      const missing = [];
+      const hasSteps = Array.isArray(mission.steps) && mission.steps.length >= 3 && mission.steps.length <= 5 &&
+        mission.steps.every((step) => step?.text && step?.check);
+      const validateScript = withNonceProof(mission.validateScript);
+      const hasValidateScript =
+        typeof validateScript === 'string' && validateScript.trim() !== '';
+      const hasNonceProof = hasValidateScript && validateScript.includes(NONCE_PLACEHOLDER);
+
+      if (!hasSteps) missing.push('steps');
+      if (!mission.instructions?.trimStart().startsWith('#')) missing.push('Markdown instructions');
+      if (!mission.goal?.trim()) missing.push('goal');
+      if (!Array.isArray(mission.seedFiles)) missing.push('seedFiles');
+      if (typeof mission.setupScript !== 'string' || !mission.setupScript.trim()) missing.push('setupScript');
+      if (typeof mission.fastForwardScript !== 'string' || !mission.fastForwardScript.trim()) missing.push('reference solution');
+      if (!Array.isArray(mission.hints) || mission.hints.length < 2 || mission.hints.length > 3) missing.push('2-3 progressive hints');
+      if (mission.type === 'boss' && (!Array.isArray(mission.steps) || mission.steps.length < 3)) missing.push('3 boss stages');
+      if (!hasValidateScript) missing.push('validateScript');
+      else if (!hasNonceProof) missing.push('validateScript nonce proof');
+
+      if (missing.length > 0) {
+        invalid.push({
+          world: world.name,
+          title: mission.title,
+          orderIndex: mission.orderIndex,
+          missing,
+        });
+      }
+    }
+  }
+
+  if (invalid.length > 0) {
+    const details = invalid
+      .map(
+        (m) =>
+          `  - World ${m.world} #${m.orderIndex} "${m.title}" → missing ${m.missing.join(' + ')}`
+      )
+      .join('\n');
+
+    throw new Error(
+      `Seed aborted: ${invalid.length} mission(s) have incomplete workspace content.\n` +
+        `Add them to prisma/seed.js before seeding:\n${details}`
+    );
+  }
+}
+
 async function main() {
   console.log('🐧 Seeding Tux Tutor database with interactive missions…');
-
+  assertMissionsAreValidatable(WORLDS);
   for (const worldData of WORLDS) {
     const { missions, ...worldFields } = worldData;
 
@@ -347,7 +510,7 @@ async function main() {
         steps: missionData.steps || null,
         seedFiles: missionData.seedFiles || null,
         setupScript: missionData.setupScript || null,
-        validateScript: missionData.validateScript || null,
+        validateScript: withNonceProof(missionData.validateScript) || null,
         fastForwardScript: missionData.fastForwardScript || null,
         hints: missionData.hints || null,
         allowUpload: Boolean(missionData.allowUpload),
@@ -370,12 +533,18 @@ async function main() {
     console.log(`    └─ Seeded ${missions.length} missions`);
   }
 
+  await seedLeaderboardUsers();
+
   console.log('\n✅ Database successfully seeded with interactive missions!');
 }
 
-main()
-  .catch((err) => {
-    console.error('Seed failed:', err);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+if (require.main === module) {
+  main()
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());
+}
+
+module.exports = { WORLDS, assertMissionsAreValidatable, withNonceProof, NONCE_PLACEHOLDER };

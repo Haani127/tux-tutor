@@ -1,3 +1,5 @@
+/* File tree rows. */
+
 .treeList {
   list-style: none;
   padding: 0;
@@ -11,8 +13,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xs);
+  padding: 7px var(--space-3);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -21,12 +23,17 @@
 }
 
 .treeItem:hover {
-  background-color: var(--color-deep-red);
+  background-color: var(--color-bg-elevated);
+}
+
+.treeItem:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent);
 }
 
 .treeItem.selected {
-  background-color: var(--color-dark-burgundy);
-  border-left: 2px solid var(--color-primary);
+  background-color: var(--color-accent-muted);
+  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .itemIcon {
@@ -35,11 +42,11 @@
 }
 
 .folderIcon {
-  color: var(--color-secondary-red);
+  color: var(--color-accent);
 }
 
 .fileIcon {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .itemName {
@@ -50,9 +57,9 @@
 }
 
 .itemSize {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-  opacity: 0.6;
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .emptyTree {
@@ -60,5 +67,5 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }

@@ -1,0 +1,168 @@
+/* ══════════════════════════════════════════════════════════════════════
+   Shared styles for essential status pages: 404 / 403 / 500 /
+   general error / empty state / about.
+   Follows the DashboardPage error-state pattern (AppShell + centered
+   flex + TuxMood + actions) using design tokens only.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.statusState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  gap: var(--space-6);
+  text-align: center;
+  padding: var(--space-10) var(--space-6);
+}
+
+/* Staged entrance — mirrors --duration-enter used across the app */
+.statusCard > * {
+  animation: statusEnter var(--duration-enter) var(--ease-apple) backwards;
+}
+
+.statusCard > *:nth-child(2) { animation-delay: 60ms; }
+.statusCard > *:nth-child(3) { animation-delay: 120ms; }
+.statusCard > *:nth-child(4) { animation-delay: 180ms; }
+.statusCard > *:nth-child(5) { animation-delay: 240ms; }
+.statusCard > *:nth-child(6) { animation-delay: 300ms; }
+
+@keyframes statusEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusCard > * {
+    animation: none;
+  }
+}
+
+.statusCanvas {
+  display: grid;
+  place-items: center;
+}
+
+/* Small category chip above the code — matches the shared accent language */
+.statusOverline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+/* Oversized, dimmed status code */
+.statusCode {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 7rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--color-border-subtle);
+  margin: 0;
+  user-select: none;
+}
+
+.statusTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.statusMessage {
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  max-width: 52ch;
+  line-height: var(--leading-relaxed);
+  margin: 0;
+}
+
+.statusActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.primaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  background-color: var(--color-accent);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    transform var(--duration-fast) var(--ease-apple);
+}
+
+.primaryAction:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.primaryAction:active {
+  transform: translateY(1px);
+}
+
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    border-color var(--duration-fast) var(--ease-apple);
+}
+
+.secondaryAction:hover {
+  background-color: var(--color-bg-elevated);
+  border-color: var(--color-border-focus);
+}
+
+.statusHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.statusHint code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+}

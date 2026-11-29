@@ -11,11 +11,12 @@ export default function HintsTab({
   _mission,
   revealedHints = [],
   totalHints = 0,
+  askTuxUsed = 0,
   onRevealHint,
   isRevealing = false,
 }) {
-  const hintsUsed = revealedHints.length;
-  const nextHintIndex = hintsUsed;
+  const hintsUsed = revealedHints.length + askTuxUsed;
+  const nextHintIndex = revealedHints.length;
   const hasMoreHints = nextHintIndex < totalHints;
 
   // XP multiplier preview
@@ -62,7 +63,7 @@ export default function HintsTab({
           <div className={styles.unlockHeader}>
             <HelpCircle size={18} className={styles.helpIcon} />
             <span className={styles.unlockTitle}>
-              Hint {nextHintIndex + 1} Available
+              Hint {revealedHints.length + 1} Available
             </span>
           </div>
 
@@ -84,7 +85,7 @@ export default function HintsTab({
             <span>
               {isRevealing
                 ? 'Unlocking Hint...'
-                : `Reveal Hint ${nextHintIndex + 1}`}
+                : `Reveal Hint ${revealedHints.length + 1}`}
             </span>
           </button>
         </div>

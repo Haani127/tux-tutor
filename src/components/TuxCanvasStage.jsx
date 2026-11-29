@@ -1,5 +1,8 @@
 import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
+// Side-effect import: filters three's internal THREE.Clock deprecation
+// warning (raised by @react-three/fiber) before any canvas mounts.
+import './silenceThreeDeprecations';
 
 /**
  * Fallback circular placeholder matching dark card/surface styling while the GLB streams in.
@@ -41,7 +44,7 @@ class WebGLErrorBoundary extends React.Component {
 }
 
 /**
- * Shared transparent-alpha `<Canvas>` stage with dark-theme lighting + `#E53E3E` rear rim accent.
+ * Shared transparent-alpha `<Canvas>` stage with dark-theme lighting + `--color-accent-on-dark` rear rim accent.
  */
 export default function TuxCanvasStage({
   size = 80,
@@ -72,8 +75,8 @@ export default function TuxCanvasStage({
           <directionalLight position={[-3, 4, 4]} intensity={2.1} color="#dceeff" />
           {/* Subtle front fill so dark plumage separates cleanly on dark surfaces */}
           <directionalLight position={[1.5, 0.5, 3.5]} intensity={0.65} color="#e2e8f0" />
-          {/* Red rear rim light matching #E53E3E brand accent */}
-          <directionalLight position={[2.5, 2, -4]} intensity={1.9} color="#E53E3E" />
+          {/* Warm brick rear rim light matching --color-accent-on-dark */}
+          <directionalLight position={[2.5, 2, -4]} intensity={1.9} color="#E5484D" />
           {extraLights}
           {children}
         </Canvas>

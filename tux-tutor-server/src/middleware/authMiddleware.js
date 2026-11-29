@@ -1,22 +1,55 @@
 const jwt = require('jsonwebtoken');
+const prisma = require('../../db');
+const { JWT_SECRET } = require('../config/env');
+
+/**
+ * The JWT carries a "pv" tag (last 10 chars of the current bcrypt password
+ * hash, or 'oauth' for password-less accounts). If the password changes or is
+ * reset, the tag no longer matches and every previously issued token for that
+ * user is rejected — stolen sessions cannot survive a password change.
+ */
+function extractBearerToken(req) {
+  const authHeader = req.headers.authorization ?? '';
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+}
 
 /**
  * Middleware to verify JWT authentication token in incoming requests.
+ * Verifies signature, expiry, and the password tag against the DB.
  */
-function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization;
+async function requireAuth(req, res, next) {
+  const token = extractBearerToken(req);
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (!token) {
     return res.status(401).json({
       success: false,
       error: 'Access denied. No authentication token provided.',
     });
   }
 
-  const token = authHeader.split(' ')[1];
-
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'tux_tutor_super_secret_jwt_key_2026');
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { password: true },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'Account not found. Please sign in again.',
+      });
+    }
+
+    const expectedTag = user.password ? user.password.slice(-10) : 'oauth';
+    if (!decoded.pv || decoded.pv !== expectedTag) {
+      return res.status(401).json({
+        success: false,
+        error: 'Your session was invalidated (password changed or expired). Please sign in again.',
+      });
+    }
+
     req.user = decoded;
     next();
   } catch (err) {
@@ -37,4 +70,3 @@ function requireAuth(req, res, next) {
 module.exports = {
   requireAuth,
 };
-

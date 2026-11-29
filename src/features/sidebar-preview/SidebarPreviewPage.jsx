@@ -30,6 +30,8 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
     userMode === 'reference'
       ? { name: 'Jane Doe', email: 'jane@acme.com', level: 1 }
       : propUser || { name: 'Active Operative', email: 'tux@academy.dev', level: 3 };
+  // The preview route is not one of the five navigation destinations.
+  const activeKey = 'none';
 
   const handleSignOut = () => {
     showToast('Sign out action triggered successfully');

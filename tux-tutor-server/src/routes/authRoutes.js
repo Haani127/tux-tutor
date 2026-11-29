@@ -14,7 +14,14 @@ const {
   handleGoogleCallback,
 } = require('../controllers/authController');
 const { requireAuth } = require('../middleware/authMiddleware');
-const { otpSendLimiter, emailCheckLimiter } = require('../middleware/rateLimiter');
+const {
+  otpSendLimiter,
+  emailCheckLimiter,
+  loginLimiter,
+  otpVerifyLimiter,
+  passwordResetLimiter,
+  resetPasswordLimiter,
+} = require('../middleware/rateLimiter');
 
 // Duplicate email check
 router.post('/check-email', emailCheckLimiter, checkEmail);
@@ -22,20 +29,20 @@ router.post('/check-email', emailCheckLimiter, checkEmail);
 // Registration & OTP endpoints
 router.post('/register', otpSendLimiter, sendOtp);
 router.post('/send-otp', otpSendLimiter, sendOtp);
-router.post('/verify-otp', verifyOtp);
+router.post('/verify-otp', otpVerifyLimiter, verifyOtp);
 
-// Password authentication
-router.post('/login', login);
+// Password authentication (rate limited against brute force)
+router.post('/login', loginLimiter, login);
 
 // Google OAuth endpoints
 router.get('/google', initiateGoogleOAuth);
 router.get('/google/callback', handleGoogleCallback);
 router.post('/google', handleGoogleAuth);
 
-// Password Reset Flow
-router.post('/forgot-password', forgotPassword);
-router.get('/verify-reset-token', verifyResetToken);
-router.post('/reset-password', resetPassword);
+// Password Reset Flow (rate limited to prevent token guessing / mail abuse)
+router.post('/forgot-password', passwordResetLimiter, forgotPassword);
+router.get('/verify-reset-token', passwordResetLimiter, verifyResetToken);
+router.post('/reset-password', resetPasswordLimiter, resetPassword);
 
 // Protected session check
 router.get('/me', requireAuth, getMe);

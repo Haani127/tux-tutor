@@ -1,17 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useParams, Navigate } from 'react-router-dom';
 import { VMProvider } from './vm/VMProvider';
 import { useMission } from './useMission';
 import MissionWorkspace from './MissionWorkspace';
 import BootScreen from './BootScreen';
+import { getStoredToken } from '../../utils/auth';
 
 function MissionPageContent({ missionId }) {
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'workspace');
-    return () => {
-      document.documentElement.removeAttribute('data-theme');
-    };
-  }, []);
   const {
     mission,
     isLoading,
@@ -20,12 +15,30 @@ function MissionPageContent({ missionId }) {
     setCompletedSteps,
     revealedHints,
     totalHints,
+    askTuxUsed,
     revealHint,
     isRevealingHint,
+    askTux,
+    isAskingTux,
+    recordMissionFailure,
     saveProgress,
     completeMission,
     completionResult,
+    validationNonce,
+    ensureValidationNonce,
   } = useMission(missionId);
+  const completedRef = useRef(false);
+  useEffect(() => { completedRef.current = Boolean(completionResult); }, [completionResult]);
+
+  useEffect(() => () => {
+    const token = getStoredToken();
+    if (completedRef.current || !token || !missionId) return;
+    fetch(`/api/missions/${missionId}/abandoned`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      keepalive: true,
+    }).catch(() => {});
+  }, [missionId]);
 
   if (isLoading) {
     return <BootScreen progress="Loading mission briefing..." />;
@@ -51,11 +64,17 @@ function MissionPageContent({ missionId }) {
       setCompletedSteps={setCompletedSteps}
       revealedHints={revealedHints}
       totalHints={totalHints}
+      askTuxUsed={askTuxUsed}
       onRevealHint={revealHint}
       isRevealingHint={isRevealingHint}
+      onAskTux={askTux}
+      isAskingTux={isAskingTux}
+      onRecordFailure={recordMissionFailure}
       onSaveProgress={saveProgress}
       onCompleteMission={completeMission}
       completionResult={completionResult}
+      validationNonce={validationNonce}
+      onEnsureValidationNonce={ensureValidationNonce}
     />
   );
 }
@@ -73,7 +92,7 @@ export default function MissionPage() {
   }
 
   return (
-    <VMProvider>
+    <VMProvider missionId={missionId}>
       <MissionPageContent missionId={missionId} />
     </VMProvider>
   );

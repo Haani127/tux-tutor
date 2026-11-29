@@ -14,8 +14,9 @@ import {
     SquareChevronRight,
 } from "lucide-react"
 import TuxModel from "../TuxModel"
+import { API_BASE } from "../../utils/api"
 
-const API_BASE_URL = "http://localhost:5000/api/auth"
+const API_BASE_URL = `${API_BASE}/api/auth`
 
 const PASSWORD_RULES = [
     { id: "length", label: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
@@ -103,11 +104,11 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
     if (newPassword.length > 0) {
         if (newPassword.length < 8) {
             strengthLabel = "Too short"
-            strengthColor = "#DC2626"
+            strengthColor = "var(--color-accent)"
             barWidthPercent = Math.min(85, Math.round((newPassword.length / 8) * 100))
         } else {
             strengthLabel = "Valid"
-            strengthColor = "#15803D"
+            strengthColor = "var(--color-success)"
             barWidthPercent = 100
         }
     }
@@ -197,10 +198,10 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                             <li style={{ display: "flex", gap: "12px", alignItems: "flex-start", marginBottom: "14px" }}>
                                 <SquareChevronRight size={20} strokeWidth={2} className="apple-feature-icon" aria-hidden="true" />
                                 <div>
-                                    <strong style={{ fontSize: "15px", color: "#1D1D1F", display: "block" }}>
+                                    <strong style={{ fontSize: "15px", color: "var(--color-text-primary)", display: "block" }}>
                                         Interactive terminal sandbox
                                     </strong>
-                                    <span style={{ fontSize: "14px", color: "#6E6E73", lineHeight: "1.55" }}>
+                                    <span style={{ fontSize: "14px", color: "var(--color-text-secondary)", lineHeight: "1.55" }}>
                                         A real Linux environment running directly in your browser.
                                     </span>
                                 </div>
@@ -208,10 +209,10 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                             <li style={{ display: "flex", gap: "12px", alignItems: "flex-start", marginBottom: "14px" }}>
                                 <SquareChevronRight size={20} strokeWidth={2} className="apple-feature-icon" aria-hidden="true" />
                                 <div>
-                                    <strong style={{ fontSize: "15px", color: "#1D1D1F", display: "block" }}>
+                                    <strong style={{ fontSize: "15px", color: "var(--color-text-primary)", display: "block" }}>
                                         Encrypted Credentials
                                     </strong>
-                                    <span style={{ fontSize: "14px", color: "#6E6E73", lineHeight: "1.55" }}>
+                                    <span style={{ fontSize: "14px", color: "var(--color-text-secondary)", lineHeight: "1.55" }}>
                                         Industry-grade cryptographic hashing and single-use time-expiring reset tokens.
                                     </span>
                                 </div>
@@ -247,11 +248,11 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                 className="apple-auth-card"
                                 style={{ textAlign: "center", padding: "48px 38px" }}
                             >
-                                <CrimsonSpinner size={28} color="#DC2626" />
+                                <CrimsonSpinner size={28} color="var(--color-accent)" />
                                 <h2 className="apple-card-title" style={{ marginTop: "18px", fontSize: "20px" }}>
                                     Verifying Security Link...
                                 </h2>
-                                <p className="apple-body" style={{ color: "#6E6E73", margin: "8px 0 0 0" }}>
+                                <p className="apple-body" style={{ color: "var(--color-text-secondary)", margin: "8px 0 0 0" }}>
                                     Checking the validity and expiration of your password reset token.
                                 </p>
                             </motion.div>
@@ -272,7 +273,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                     <span>{tokenError}</span>
                                 </div>
 
-                                <p className="apple-body" style={{ color: "#6E6E73", marginBottom: "24px", lineHeight: 1.55 }}>
+                                <p className="apple-body" style={{ color: "var(--color-text-secondary)", marginBottom: "24px", lineHeight: 1.55 }}>
                                     For your security, password reset links expire after 15 minutes and can only be used once. Please return to the login page and request a new password reset link.
                                 </p>
 
@@ -296,8 +297,8 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                     <span className="apple-eyebrow">PASSWORD RESET</span>
                                     <h2 className="apple-card-title">Choose a new password</h2>
                                     {targetEmail && (
-                                        <p className="apple-body" style={{ margin: "4px 0 0 0", color: "#6E6E73", fontSize: "14px" }}>
-                                            Resetting credentials for <strong style={{ color: "#1D1D1F" }}>{targetEmail}</strong>
+                                        <p className="apple-body" style={{ margin: "4px 0 0 0", color: "var(--color-text-secondary)", fontSize: "14px" }}>
+                                            Resetting credentials for <strong style={{ color: "var(--color-text-primary)" }}>{targetEmail}</strong>
                                         </p>
                                     )}
                                 </div>
@@ -462,7 +463,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                                     >
                                         {loading ? (
                                             <>
-                                                <CrimsonSpinner size={16} color="#FFFFFF" />
+                                                <CrimsonSpinner size={16} color="var(--color-on-accent)" />
                                                 <span>Updating password...</span>
                                             </>
                                         ) : isSuccess ? (
@@ -511,11 +512,11 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     position: sticky;
                     top: 0;
                     z-index: 50;
-                    background-color: rgba(251, 251, 253, 0.82);
-                    backdrop-filter: blur(20px);
-                    -webkit-backdrop-filter: blur(20px);
-                    border-bottom: 0.5px solid var(--color-border-subtle);
-                    padding: 12px 48px;
+                    background-color: var(--glass-bg);
+                    backdrop-filter: var(--glass-blur);
+                    -webkit-backdrop-filter: var(--glass-blur);
+                    border-bottom: 1px solid var(--color-border-subtle);
+                    padding: var(--space-3) var(--space-12);
                 }
 
                 .apple-header-inner {
@@ -541,9 +542,9 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
                 .apple-brand-name {
                     font-family: var(--font-display);
-                    font-size: 16px;
-                    font-weight: 700;
-                    letter-spacing: -0.01em;
+                    font-size: 15px;
+                    font-weight: var(--weight-semibold);
+                    letter-spacing: var(--tracking-snug);
                     color: var(--color-text-primary);
                 }
 
@@ -558,19 +559,19 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-brand-panel {
                     flex: 0 0 50%;
                     max-width: 50%;
-                    padding: 20px 40px;
+                    padding: var(--space-5) var(--space-10);
                     display: flex;
                     flex-direction: column;
                     justify-content: center;
                     align-items: center;
-                    border-right: 0.5px solid var(--color-border-subtle);
+                    border-right: 1px solid var(--color-border-subtle);
                     overflow: hidden;
                 }
 
                 .apple-brand-content {
                     display: flex;
                     flex-direction: column;
-                    gap: 14px;
+                    gap: var(--space-3);
                     max-width: 560px;
                     width: 100%;
                 }
@@ -585,7 +586,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     font-family: var(--font-display) !important;
                     font-size: clamp(26px, 2.7vw, 38px) !important;
                     line-height: 1.15 !important;
-                    letter-spacing: -0.025em !important;
+                    letter-spacing: var(--tracking-display) !important;
                     margin: 0 !important;
                     white-space: nowrap !important;
                 }
@@ -598,18 +599,18 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .headline-accent {
-                    color: #DC2626 !important;
-                    font-weight: 700 !important;
+                    color: var(--color-accent) !important;
+                    font-weight: var(--weight-semibold) !important;
                 }
 
                 .headline-rest {
                     color: var(--color-text-primary) !important;
-                    font-weight: 700 !important;
+                    font-weight: var(--weight-semibold) !important;
                 }
 
                 .apple-body-lead {
                     font-family: var(--font-body);
-                    font-size: 15.5px;
+                    font-size: 15px;
                     font-weight: 400;
                     line-height: 1.5;
                     color: var(--color-text-secondary);
@@ -625,20 +626,20 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .apple-terminal-card {
-                    background-color: #161617;
-                    border: 0.5px solid var(--color-border-subtle);
-                    border-radius: 12px;
+                    background-color: #1D1D1F;
+                    border: 1px solid rgba(255, 255, 255, 0.10);
+                    border-radius: var(--radius-lg);
                     overflow: hidden;
-                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+                    box-shadow: var(--shadow-md);
                     margin-top: 6px;
                 }
 
                 .apple-terminal-titlebar {
-                    background-color: #1F1F21;
-                    padding: 8px 14px;
+                    background-color: #2C2C2E;
+                    padding: var(--space-2) var(--space-3);
                     display: flex;
                     align-items: center;
-                    border-bottom: 0.5px solid #2C2C2E;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
                 }
 
                 .apple-terminal-dots {
@@ -661,7 +662,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     margin-left: auto;
                     font-family: var(--font-mono);
                     font-size: 11px;
-                    color: #8E8E93;
+                    color: var(--color-text-muted);
                 }
 
                 .apple-terminal-code {
@@ -670,16 +671,16 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     font-family: var(--font-mono);
                     font-size: 12.5px;
                     line-height: 1.55;
-                    color: #F5F5F7;
+                    color: var(--color-text-inverse);
                     background: transparent;
                     white-space: pre;
                     overflow-x: auto;
                 }
 
                 .t-prompt {
-                    color: var(--color-accent);
+                    color: var(--color-accent-on-dark);
                     margin-right: 6px;
-                    font-weight: 600;
+                    font-weight: var(--weight-semibold);
                 }
 
                 .t-success { color: #34C759; }
@@ -687,7 +688,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     display: inline-block;
                     width: 7px;
                     height: 13px;
-                    background-color: var(--color-accent);
+                    background-color: var(--color-accent-on-dark);
                     vertical-align: middle;
                     animation: apple-blink 1s infinite;
                 }
@@ -700,7 +701,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-auth-panel {
                     flex: 0 0 50%;
                     max-width: 50%;
-                    padding: 24px 48px;
+                    padding: var(--space-6) var(--space-12);
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -714,14 +715,14 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
                 .apple-auth-card {
                     background-color: var(--color-bg-surface);
-                    border: 0.5px solid var(--color-border-subtle);
-                    border-radius: 20px;
-                    padding: 34px 38px;
-                    box-shadow: 0 6px 30px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+                    border: 1px solid var(--color-border-subtle);
+                    border-radius: var(--radius-xl);
+                    padding: var(--space-8) var(--space-10);
+                    box-shadow: var(--shadow-md);
                 }
 
                 .apple-card-header {
-                    margin-bottom: 16px;
+                    margin-bottom: var(--space-4);
                     display: flex;
                     flex-direction: column;
                     gap: 4px;
@@ -730,8 +731,8 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-card-title {
                     font-family: var(--font-display);
                     font-size: 26px;
-                    font-weight: 700;
-                    letter-spacing: -0.018em;
+                    font-weight: var(--weight-semibold);
+                    letter-spacing: var(--tracking-h2);
                     line-height: 1.2;
                     color: var(--color-text-primary);
                     margin: 0;
@@ -753,7 +754,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .apple-feature-icon {
-                    color: #DC2626;
+                    color: var(--color-accent);
                     flex-shrink: 0;
                     margin-top: 2px;
                 }
@@ -765,7 +766,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-form-body {
                     display: flex;
                     flex-direction: column;
-                    gap: 14px;
+                    gap: var(--space-3);
                 }
 
                 .apple-form-field {
@@ -776,8 +777,8 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
                 .apple-label {
                     font-family: var(--font-body);
-                    font-size: 14px;
-                    font-weight: 600;
+                    font-size: var(--text-sm);
+                    font-weight: var(--weight-semibold);
                     color: var(--color-text-primary);
                     text-transform: none;
                 }
@@ -795,28 +796,28 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
                 .apple-input {
                     width: 100%;
-                    height: 48px;
-                    background-color: #FFFFFF;
-                    border: 1px solid var(--color-border-subtle);
-                    border-radius: 12px;
-                    padding: 0 16px;
+                    height: 44px;
+                    background-color: var(--color-bg-surface);
+                    border: 1px solid var(--color-border-strong);
+                    border-radius: var(--radius-input);
+                    padding: 0 var(--space-4);
                     font-family: var(--font-body);
-                    font-size: 15.5px;
-                    font-weight: 400;
+                    font-size: 15px;
+                    font-weight: var(--weight-regular);
                     color: var(--color-text-primary);
                     outline: none;
-                    transition: border-color 0.2s var(--ease-apple), box-shadow 0.2s var(--ease-apple);
+                    transition: border-color var(--duration-fast) var(--ease-apple), box-shadow var(--duration-fast) var(--ease-apple);
                 }
 
                 .apple-input::placeholder {
-                    color: var(--color-text-secondary);
-                    opacity: 0.7;
+                    color: var(--color-text-muted);
+                    opacity: 1;
                     font-size: 14px;
                 }
 
                 .apple-input:focus {
-                    border-color: var(--color-accent);
-                    box-shadow: 0 0 0 3px var(--color-accent-glow);
+                    border-color: var(--color-border-focus);
+                    box-shadow: var(--shadow-focus);
                 }
 
                 .apple-input.has-toggle {
@@ -858,26 +859,26 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-strength-track {
                     width: 100%;
                     height: 4px;
-                    background-color: #E5E5EA;
-                    border-radius: 3px;
+                    background-color: var(--color-track);
+                    border-radius: var(--radius-pill);
                     overflow: hidden;
                 }
 
                 .apple-strength-fill {
                     height: 100%;
-                    border-radius: 3px;
-                    transition: width 300ms var(--ease-apple), background-color 300ms var(--ease-apple);
+                    border-radius: var(--radius-pill);
+                    transition: width var(--duration-normal) var(--ease-apple), background-color var(--duration-normal) var(--ease-apple);
                 }
 
                 .apple-rules-checklist {
                     display: grid;
                     grid-template-columns: 1fr 1fr;
-                    gap: 3px 10px;
-                    margin-top: 4px;
-                    padding: 6px 10px;
+                    gap: 3px var(--space-3);
+                    margin-top: var(--space-1);
+                    padding: var(--space-1) var(--space-3);
                     background-color: var(--color-bg-elevated);
-                    border: 0.5px solid var(--color-border-subtle);
-                    border-radius: 10px;
+                    border: 1px solid var(--color-border-subtle);
+                    border-radius: var(--radius-md);
                 }
 
                 .apple-rule-row {
@@ -891,7 +892,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .apple-rule-row.is-unmet {
-                    color: #8E8E93;
+                    color: var(--color-text-muted);
                 }
 
                 .apple-rule-icon {
@@ -899,7 +900,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                     align-items: center;
                     justify-content: center;
                     font-size: 11px;
-                    font-weight: 700;
+                    font-weight: var(--weight-semibold);
                 }
 
                 .apple-rule-row.is-met .apple-rule-icon {
@@ -914,7 +915,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
 
                 .apple-card-footer {
-                    margin-top: 18px;
+                    margin-top: var(--space-4);
                     text-align: center;
                     font-size: 14.5px;
                 }
@@ -922,28 +923,28 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 .apple-alert-box {
                     display: flex;
                     align-items: center;
-                    gap: 8px;
-                    padding: 9px 13px;
-                    border-radius: 11px;
-                    font-size: 13px;
-                    margin-bottom: 12px;
-                    line-height: 1.35;
+                    gap: var(--space-2);
+                    padding: var(--space-2) var(--space-3);
+                    border-radius: var(--radius-md);
+                    font-size: var(--text-sm);
+                    margin-bottom: var(--space-3);
+                    line-height: var(--leading-normal);
                 }
 
                 .apple-alert-error {
-                    background-color: #FEF2F2;
-                    border: 0.5px solid #FECACA;
+                    background-color: var(--color-accent-tint);
+                    border: 1px solid var(--color-accent-border);
                     color: var(--color-accent);
                 }
 
                 .apple-alert-success {
-                    background-color: #F0FDF4;
-                    border: 0.5px solid #BBF7D0;
-                    color: #15803D;
+                    background-color: var(--color-success-muted);
+                    border: 1px solid var(--color-success-border);
+                    color: var(--color-success);
                 }
 
                 .apple-alert-success .apple-alert-icon {
-                    color: #16A34A;
+                    color: var(--color-success);
                 }
 
                 .apple-alert-icon {
@@ -952,7 +953,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
                 .apple-spinner {
                     display: inline-block;
-                    border: 2px solid rgba(220, 38, 38, 0.2);
+                    border: 2px solid var(--color-accent-glow);
                     border-radius: 50%;
                     animation: apple-spin 0.65s linear infinite;
                 }
@@ -979,7 +980,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                         width: 100%;
                         padding: 32px 20px;
                         border-right: none;
-                        border-bottom: 0.5px solid var(--color-border-subtle);
+                        border-bottom: 1px solid var(--color-border-subtle);
                     }
                     .apple-auth-panel {
                         flex: none;

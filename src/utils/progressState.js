@@ -8,9 +8,16 @@ export function calculateLevelFromXp(xp) {
   return Math.max(1, Math.floor((Number(xp) || 0) / 500) + 1);
 }
 
-export function calculateXpToNext(level) {
-  const safeLevel = Math.max(1, Number(level) || 1);
-  return Math.round(500 * safeLevel * Math.pow(1.15, safeLevel - 1));
+/** Every level spans exactly 500 XP (level = floor(xp / 500) + 1). */
+export const XP_PER_LEVEL = 500;
+
+/**
+ * XP still needed to reach the next level, given the user's TOTAL xp.
+ * Consistent with the backend dashboard and mission leveling model.
+ */
+export function calculateXpToNext(xp) {
+  const safeXp = Math.max(0, Number(xp) || 0);
+  return XP_PER_LEVEL - (safeXp % XP_PER_LEVEL);
 }
 
 export function estimateMissionXpReward(baseReward, hintsUsed = 0) {
@@ -103,7 +110,7 @@ export function applyOptimisticToUser(user, earnedXp = 0) {
     ...user,
     xp: nextXp,
     level: nextLevel,
-    xpToNext: calculateXpToNext(nextLevel),
+    xpToNext: calculateXpToNext(nextXp),
   };
 }
 
@@ -122,13 +129,19 @@ export function applyOptimisticToDashboard(
   const nextXp = prevXp + xpDelta;
   const nextLevel = Math.max(Number(dashboard.user?.level) || 1, calculateLevelFromXp(nextXp));
 
+  const nextDailyMission =
+    dashboard.dailyMission && missionId && Number(dashboard.dailyMission.id) === Number(missionId)
+      ? { ...dashboard.dailyMission, completed: true }
+      : dashboard.dailyMission;
+
   return {
     ...dashboard,
+    dailyMission: nextDailyMission,
     user: {
       ...(dashboard.user ?? {}),
       xp: nextXp,
       level: nextLevel,
-      xpToNext: calculateXpToNext(nextLevel),
+      xpToNext: calculateXpToNext(nextXp),
     },
     stats: {
       ...(dashboard.stats ?? {}),
@@ -147,7 +160,7 @@ export function applyCompletionToUser(user, result) {
     ...user,
     xp: nextXp,
     level: nextLevel,
-    xpToNext: calculateXpToNext(nextLevel),
+    xpToNext: calculateXpToNext(nextXp),
     streak: result.streak ?? user.streak,
   };
 }
@@ -163,13 +176,19 @@ export function applyCompletionToDashboard(dashboard, result, { missionId } = {}
     missionId &&
     !isMissionCompletedInWorlds(dashboard.worlds, missionId);
 
+  const nextDailyMission =
+    dashboard.dailyMission && missionId && Number(dashboard.dailyMission.id) === Number(missionId)
+      ? { ...dashboard.dailyMission, completed: true }
+      : dashboard.dailyMission;
+
   return {
     ...dashboard,
+    dailyMission: nextDailyMission,
     user: {
       ...(dashboard.user ?? {}),
       xp: nextXp,
       level: nextLevel,
-      xpToNext: calculateXpToNext(nextLevel),
+      xpToNext: calculateXpToNext(nextXp),
     },
     streak: {
       ...(dashboard.streak ?? {}),

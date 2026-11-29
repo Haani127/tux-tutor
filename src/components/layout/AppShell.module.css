@@ -1,6 +1,8 @@
 .shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
   background-color: var(--color-bg-base);
 }
 
@@ -8,7 +10,9 @@
   margin-left: var(--sidebar-width);
   display: flex;
   flex: 1;
-  min-height: 100vh;
+  min-width: 0;
+  height: 100vh;
+  max-height: 100vh;
   overflow: hidden;
 }
 
@@ -16,39 +20,80 @@
 .main {
   flex: 1;
   min-width: 0;
+  height: 100%;
   padding: var(--space-10) var(--space-8);
   overflow-y: auto;
-  max-height: 100vh;
+  overscroll-behavior-y: contain;
+  box-sizing: border-box;
+}
+
+/* Subtle mount transition for every routed page. */
+.main > * {
+  animation: pageEnter var(--duration-enter) var(--ease-apple) both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── Right Rail ─────────────────────────────────────────────────────── */
 .rail {
   width: var(--rail-width);
   flex-shrink: 0;
+  height: 100%;
   padding: var(--space-10) var(--space-6) var(--space-10) var(--space-4);
   border-left: 1px solid var(--color-border-subtle);
   overflow-y: auto;
-  max-height: 100vh;
+  overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-2);
+  box-sizing: border-box;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.rail::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
 }
 
 /* ── Tablet: rail drops below ────────────────────────────────────────── */
 @media (max-width: 1100px) {
+  .shell {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
   .body {
     flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .main {
+    height: auto;
+    overflow-y: visible;
   }
 
   .rail {
     width: 100%;
     border-left: none;
     border-top: 1px solid var(--color-border-subtle);
+    height: auto;
     max-height: none;
     flex-direction: row;
     flex-wrap: wrap;
     gap: var(--space-6);
-    padding: var(--space-6) var(--space-8);
+    padding: var(--space-6) var(--space-2);
     overflow-y: visible;
   }
 
@@ -60,13 +105,22 @@
 
 /* ── Mobile ──────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
+  .shell {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
   .body {
     margin-left: 0;
-    padding-bottom: 60px;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    height: auto;
+    overflow: visible;
   }
 
   .main {
     padding: var(--space-6) var(--space-4);
+    height: auto;
     max-height: none;
     overflow-y: visible;
   }
@@ -74,10 +128,18 @@
   .rail {
     padding: var(--space-4);
     flex-direction: column;
+    height: auto;
+    overflow-y: visible;
   }
 
   .rail > * {
     flex: none;
     min-width: unset;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > * {
+    animation: none;
   }
 }
