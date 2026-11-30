@@ -2,14 +2,14 @@
 import RippleButton from '../../components/ui/RippleButton';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft, Snowflake, Sun, Moon } from 'lucide-react';
+import { Monitor, BookOpen, AlertCircle, AlertTriangle, ArrowLeft, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/useTheme';
 import {
   ThemeTogglerButton,
   ThemeTogglerButtonIcon,
 } from '../../components/ui/ThemeTogglerButton';
 import Tooltip from '../../components/ui/Tooltip';
-import Toast from '../../components/ui/Toast';
+import notify from '../../utils/toast';
 import PreviewPanel from './preview/PreviewPanel';
 import TerminalPanel from './terminal/TerminalPanel';
 import BootScreen from './BootScreen';
@@ -66,7 +66,6 @@ export default function MissionWorkspace({
   const [completionError, setCompletionError] = useState(null);
   const [isRetryingCompletion, setIsRetryingCompletion] = useState(false);
   const [dismissedCelebrationFor, setDismissedCelebrationFor] = useState(null);
-  const [freezeToast, setFreezeToast] = useState(null);
   // Nonce echoed by the validator's proof file; reused if completion needs a retry.
   const validatedNonceRef = useRef(null);
 
@@ -82,18 +81,13 @@ export default function MissionWorkspace({
   const streakFreezeUsed = Boolean(completionResult?.streakFreezeUsed);
   useEffect(() => {
     if (streakFreezeUsed) {
-      setFreezeToast({
-        title: 'Streak Freeze Used',
-        message: 'Your streak was protected — Tux froze the missed day. Keep the momentum going!',
-      });
+      notify.info(
+        'Streak Freeze Used',
+        'Your streak was protected — Tux froze the missed day. Keep the momentum going!',
+        { id: 'streak-freeze' }
+      );
     }
   }, [streakFreezeUsed]);
-
-  useEffect(() => {
-    if (!freezeToast) return undefined;
-    const timer = window.setTimeout(() => setFreezeToast(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [freezeToast]);
 
   // Feedback banner lifecycle: enter → (auto-dismiss) → leaving → unmount.
   useEffect(() => {
@@ -445,11 +439,11 @@ export default function MissionWorkspace({
             onCheckWork={handleCheckWork}
             onResetMission={handleResetMission}
             onUploadSuccess={() => {
-              setCheckFeedback({
-                type: 'info',
-                message: 'File uploaded into ~/uploads. Refreshed Files tab.',
-              });
-              setTimeout(() => setCheckFeedback(null), 3500);
+              notify.success(
+                'File uploaded',
+                'Saved to ~/uploads. The Files tab has been refreshed.',
+                { id: 'mission-file-uploaded' }
+              );
             }}
             isChecking={isChecking}
           />
@@ -475,20 +469,6 @@ export default function MissionWorkspace({
       {/* ── Boss Victory — dedicated cinematic reward, no Tux, no sheet ── */}
       {showBossVictory && (
         <BossVictory result={completionResult} mission={mission} />
-      )}
-
-      {/* ── Streak Freeze Toast ───────────────────────────────────────── */}
-      {freezeToast && (
-        <div className={styles.toastWrap}>
-          <Toast
-            tone="info"
-            icon={Snowflake}
-            title={freezeToast.title}
-            onDismiss={() => setFreezeToast(null)}
-          >
-            {freezeToast.message}
-          </Toast>
-        </div>
       )}
 
       {/* ── Completion Request Error Dialog ────────────────────────────── */}

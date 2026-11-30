@@ -2,7 +2,7 @@ import RippleButton from '../../components/ui/RippleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { Copy, MessageCircle, Share2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
-import Toast from '../../components/ui/Toast';
+import notify from '../../utils/toast';
 import styles from './ProfilePage.module.css';
 import { downloadShareCard } from './shareCard';
 
@@ -14,7 +14,6 @@ const WHATSAPP_SHARE_URL = 'https://wa.me/?text=';
  */
 export default function ShareMenu({ url, label = 'Share', cardData }) {
   const [open, setOpen] = useState(false);
-  const [toast, setToast] = useState(null);
   const containerRef = useRef(null);
   const menuRef = useRef(null);
 
@@ -52,9 +51,9 @@ export default function ShareMenu({ url, label = 'Share', cardData }) {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      setToast({ tone: 'success', title: 'Profile link copied', message: url });
+      notify.success('Profile link copied', url, { id: 'profile-link-copied' });
     } catch {
-      setToast({ tone: 'error', title: 'Could not copy link', message: 'Check browser clipboard permissions and try again.' });
+      notify.error('Could not copy link', 'Check browser clipboard permissions and try again.', { id: 'profile-link-copy-error' });
     }
     setOpen(false);
   };
@@ -72,9 +71,9 @@ export default function ShareMenu({ url, label = 'Share', cardData }) {
   const downloadCard = async () => {
     try {
       await downloadShareCard(cardData ?? {});
-      setToast({ tone: 'success', title: 'Achievement card downloaded', message: 'Your Tux Tutor card is ready to share.' });
+      notify.success('Achievement card downloaded', 'Your Tux Tutor card is ready to share.', { id: 'share-card-downloaded' });
     } catch (error) {
-      setToast({ tone: 'error', title: 'Could not create the card', message: error.message });
+      notify.error('Could not create the card', error.message ?? 'Please try again.', { id: 'share-card-error' });
     }
     setOpen(false);
   };
@@ -111,12 +110,6 @@ export default function ShareMenu({ url, label = 'Share', cardData }) {
             Share on WhatsApp
           </RippleButton>
         </div>
-      ) : null}
-
-      {toast ? (
-        <Toast tone={toast.tone} title={toast.title} onDismiss={() => setToast(null)}>
-          {toast.message}
-        </Toast>
       ) : null}
     </div>
   );

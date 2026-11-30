@@ -8,7 +8,8 @@
  *
  * Never hardcode "http://localhost:5000" — it silently breaks production.
  */
-export const API_BASE = import.meta.env.VITE_API_URL ?? '';
+const env = typeof import.meta.env === 'undefined' ? {} : import.meta.env;
+export const API_BASE = env.VITE_API_URL ?? '';
 
 /** Convenience: full URL for an API path, e.g. apiUrl('/api/auth/login'). */
 export function apiUrl(path) {

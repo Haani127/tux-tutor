@@ -451,28 +451,6 @@
   box-shadow: 0 0 0 3px var(--color-accent-glow);
 }
 
-/* Streak freeze toast */
-.toastWrap {
-  position: fixed;
-  left: 50%;
-  bottom: var(--space-8);
-  transform: translateX(-50%);
-  z-index: 1000;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.toastWrap > * {
-  pointer-events: auto;
-}
-
-@media (max-width: 768px) {
-  .toastWrap {
-    bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-}
-
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }

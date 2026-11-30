@@ -488,21 +488,6 @@
 
 .dialogClose:hover { background-color: var(--color-bg-elevated); }
 
-/* ── Unlock toast ─────────────────────────────────────────────────────── */
-
-.toastWrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: var(--space-8);
-  z-index: 1000;
-  width: min(380px, calc(100vw - 2 * var(--space-4)));
-  margin-inline: auto;
-  pointer-events: none;
-}
-
-.toastWrap > * { pointer-events: auto; }
-
 /* ── Motion ───────────────────────────────────────────────────────────── */
 
 @keyframes gridIn {
@@ -520,7 +505,6 @@
   .overview { padding: var(--space-6); }
   .featuredGrid { grid-template-columns: 1fr; }
   .sectionHeading { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-  .toastWrap { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 520px) {

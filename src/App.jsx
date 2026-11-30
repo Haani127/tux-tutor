@@ -1,14 +1,18 @@
 import { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import AppErrorBoundary from './components/AppErrorBoundary';
+import { PolishedToaster } from './components/ui/halo-toast';
+import notify from './utils/toast';
 import ProtectedRoute from './components/routing/ProtectedRoute';
 import PublicRoute from './components/routing/PublicRoute';
 import { AuthContext } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { useTheme } from './context/useTheme';
 import { UserProgressProvider } from './context/UserProgressContext';
-import { getStoredToken, clearStoredAuth } from './utils/auth';
+import { getStoredToken, clearStoredAuth, isTokenExpired } from './utils/auth';
 import { apiFetch, setUnauthorizedHandler } from './utils/apiClient';
+import { startNetworkMonitor } from './utils/networkMonitor';
+import { ErrorType } from './utils/networkErrors';
 import { hasSavedName } from './utils/user';
 import TuxLoader from './components/TuxLoader';
 import RouteLoadingFallback from './components/RouteLoadingFallback';
@@ -94,11 +98,31 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Global offline / server-availability toasts (Halo Toast, one host only).
+  useEffect(() => startNetworkMonitor(), []);
+
+  // Housekeeping only: a JWT whose local `exp` is definitively in the past is
+  // genuinely unusable. Network failures never reach this path.
+  useEffect(() => {
+    const token = getStoredToken();
+    if (token && isTokenExpired(token)) {
+      clearStoredAuth();
+      setCurrentUser(null);
+      setAuthNotice('Your session has expired. Please sign in again.');
+    }
+  }, []);
+
   // Single recovery path for expired/invalid sessions: clear the stored
   // session, tell the sign-in screen why, and leave the protected area.
   useEffect(() => {
-    return setUnauthorizedHandler((message) => {
-      setAuthNotice(message || 'Your session expired. Please sign in again.');
+    return setUnauthorizedHandler((classification) => {
+      // Only fixed, friendly copy reaches the UI — never a backend message.
+      setAuthNotice(
+        classification?.message
+          ?? (classification?.type === ErrorType.TOKEN_EXPIRED
+            ? 'Your session has expired. Please sign in again.'
+            : 'Something went wrong. Please try again.')
+      );
       setPrefilledEmail('');
       setNeedsNameOnboarding(false);
       hasLocalProgressMutationRef.current = false;
@@ -193,6 +217,7 @@ function AppContent() {
     } else {
       setNeedsNameOnboarding(false);
       navigate('/dashboard', { replace: true });
+      notify.success('Signed in', 'Welcome back to Tux Tutor. Your learning path is ready.');
     }
   };
 
@@ -202,6 +227,7 @@ function AppContent() {
     clearStoredAuth();
     setAuthSessionKey((k) => k + 1);
     setCurrentUser(null);
+    notify.info('Signed out', 'You have been signed out of Tux Tutor.');
     // Land on the sign-in screen after signing out
     navigate('/login', { replace: true });
   };
@@ -370,6 +396,7 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
+      <PolishedToaster />
       <BrowserRouter>
         <AppErrorBoundary>
           <AppContent />

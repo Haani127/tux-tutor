@@ -1,7 +1,7 @@
 // Icons: lucide-react only — do not mix libraries
 import RippleButton from '../ui/RippleButton';
 import Spinner from '../ui/Spinner';
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { motion } from "motion/react"
 import {
     AlertTriangle,
@@ -16,9 +16,12 @@ import {
     SquareChevronRight,
 } from "lucide-react"
 import TuxModel from "../TuxModel"
-import { API_BASE } from "../../utils/api"
+import { apiFetch, AUTH_TIMEOUT_MS } from "../../utils/apiClient"
+import { classifyError, ErrorType } from "../../utils/networkErrors"
+import notify from "../../utils/toast"
 
-const API_BASE_URL = `${API_BASE}/api/auth`
+const AUTH_REQUEST = { auth: false, authEndpoint: true, timeout: AUTH_TIMEOUT_MS }
+const INVALID_RESET_LINK = 'This password reset link is invalid or has expired. Please request a new one.'
 
 const PASSWORD_RULES = [
     { id: "length", label: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
@@ -40,6 +43,7 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [isSuccess, setIsSuccess] = useState(false)
+    const submittingRef = useRef(false)
 
     // Verify token on mount
     useEffect(() => {
@@ -55,12 +59,10 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
             }
 
             try {
-                const res = await fetch(`${API_BASE_URL}/verify-reset-token?token=${encodeURIComponent(token.trim())}`)
-                const data = await res.json()
-
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || "This password reset link is invalid or has expired.")
-                }
+                const data = await apiFetch(
+                    `/api/auth/verify-reset-token?token=${encodeURIComponent(token.trim())}`,
+                    { ...AUTH_REQUEST, dedupeKey: 'verify-reset-token' }
+                )
 
                 if (isMounted) {
                     setTargetEmail(data.email || "")
@@ -68,7 +70,12 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
             } catch (err) {
                 if (isMounted) {
-                    setTokenError(err.message || "This password reset link is invalid or has expired.")
+                    const info = classifyError(err, {
+                        online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+                        isAuthEndpoint: true,
+                        isAuthenticatedRequest: false,
+                    })
+                    setTokenError(info.type === ErrorType.BAD_REQUEST ? INVALID_RESET_LINK : info.message)
                     setIsVerifying(false)
                 }
             }
@@ -109,7 +116,8 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
 
     // Submit handler
     const handleSubmit = async (e) => {
-        e.preventDefault()
+        e?.preventDefault?.()
+        if (submittingRef.current || loading || isSuccess) return
         setError("")
 
         if (!newPassword || !isNewPasswordValid) {
@@ -122,25 +130,27 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
             return
         }
 
+        submittingRef.current = true
         setLoading(true)
 
         try {
-            const res = await fetch(`${API_BASE_URL}/reset-password`, {
+            await apiFetch('/api/auth/reset-password', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     token: token.trim(),
                     newPassword,
                     confirmPassword,
                 }),
+                dedupeKey: 'reset-password',
             })
-            const data = await res.json()
-
-            if (!res.ok) {
-                throw new Error(data.error || "Failed to reset password. Please try again.")
-            }
 
             setIsSuccess(true)
+            notify.success(
+                'Password reset complete',
+                'Choose your new password when you sign in.',
+                { id: 'password-reset-complete' }
+            )
 
             // Transition to sign in after brief feedback
             setTimeout(() => {
@@ -149,8 +159,14 @@ export default function ResetPasswordPage({ token, onNavigateToLogin }) {
                 }
             }, 1200)
         } catch (err) {
-            setError(err.message || "Failed to reset password. Please try again.")
+            const info = classifyError(err, {
+                online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+                isAuthEndpoint: true,
+                isAuthenticatedRequest: false,
+            })
+            setError(info.type === ErrorType.BAD_REQUEST ? INVALID_RESET_LINK : info.message)
         } finally {
+            submittingRef.current = false
             setLoading(false)
         }
     }

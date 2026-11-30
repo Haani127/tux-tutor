@@ -16,11 +16,12 @@ import Modal from '../../components/ui/Modal';
 import PasswordInput from '../../components/ui/PasswordInput';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import Switch from '../../components/ui/Switch';
-import Toast from '../../components/ui/Toast';
+import notify from '../../utils/toast';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/useTheme';
 import { useUserProgress } from '../../context/userProgressStore';
 import { apiFetch } from '../../utils/apiClient';
+import { validateDisplayName } from '../../utils/user';
 import styles from './SettingsPage.module.css';
 
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20].map((size) => ({
@@ -40,6 +41,13 @@ function SectionHeading({ icon: Icon, title, description }) {
   );
 }
 
+/** Prefer the server's own validation message; fall back to the safe client message. */
+function apiErrorMessage(err, fallback) {
+  const backendMessage = err?.data?.error ?? err?.data?.message;
+  if (typeof backendMessage === 'string' && backendMessage.trim()) return backendMessage;
+  return err?.message || fallback;
+}
+
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { currentUser, onSignOut, updateCurrentUser } = useAuth();
@@ -56,12 +64,10 @@ export default function SettingsPage() {
   const [hasPassword, setHasPassword] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [busy, setBusy] = useState('');
-  const [toast, setToast] = useState(null);
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
-  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -76,7 +82,9 @@ export default function SettingsPage() {
       })
       .catch((err) => {
         // 401 → the shared API client has already sent the user to sign-in.
-        if (active && err?.status !== 401) setToast({ tone: 'error', title: 'Settings unavailable', message: err.message });
+        if (active && err?.status !== 401) {
+          notify.error('Settings unavailable', apiErrorMessage(err, 'Please try again.'), { id: 'settings-load-error' });
+        }
       })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -84,21 +92,31 @@ export default function SettingsPage() {
 
   const notifyError = (err) => {
     if (err?.status === 401) return;
-    setToast({ tone: 'error', title: 'Could not save changes', message: err.message });
+    notify.error('Could not save changes', apiErrorMessage(err, 'Please try again.'), { id: 'settings-save-error' });
   };
 
   const saveProfile = async (event) => {
     event.preventDefault();
+
+    // Client-side check mirrors the server rules; the API still validates.
+    const nameCheck = validateDisplayName(displayName);
+    if (!nameCheck.valid) {
+      notify.error('Check your display name', nameCheck.error, {
+        id: 'profile-validation-error',
+        messageKey: `profile-validation-${nameCheck.error}`,
+      });
+      return;
+    }
+
     setBusy('profile');
-    setToast(null);
     try {
       const data = await apiFetch('/api/user/name', {
         method: 'PATCH',
-        body: JSON.stringify({ name: displayName, profileIsPublic }),
+        body: JSON.stringify({ name: nameCheck.value, profileIsPublic }),
       });
       updateCurrentUser?.((prev) => ({ ...prev, ...data.user }));
       await progress?.refreshUserProgress?.({ silent: true, force: true });
-      setToast({ tone: 'success', title: 'Profile updated', message: 'Your profile details have been saved.' });
+      notify.success('Profile updated', 'Your profile details have been saved.', { id: 'profile-updated' });
     } catch (err) {
       notifyError(err);
     } finally {
@@ -109,14 +127,13 @@ export default function SettingsPage() {
   const saveTerminal = async (event) => {
     event.preventDefault();
     setBusy('terminal');
-    setToast(null);
     try {
       const data = await apiFetch('/api/user/settings', {
         method: 'PATCH',
         body: JSON.stringify({ terminalFontSize: Number(fontSize) }),
       });
       setTerminalFontSize(data.settings.terminalFontSize);
-      setToast({ tone: 'success', title: 'Terminal settings saved', message: 'Your font size preference has been updated.' });
+      notify.success('Terminal settings saved', 'Your font size preference has been updated.', { id: 'terminal-settings-saved' });
     } catch (err) {
       notifyError(err);
     } finally {
@@ -124,10 +141,48 @@ export default function SettingsPage() {
     }
   };
 
+  const passwordValidationError = (description) =>
+    notify.error('Check your password', description, {
+      id: 'password-validation-error',
+      messageKey: `password-validation-${description}`,
+    });
+
   const savePassword = async (event) => {
     event.preventDefault();
+
+    // Validate before the request so the browser never shows a native tooltip
+    // and each problem gets a specific Halo Toast. The API still validates too.
+    if (hasPassword && !passwords.current) {
+      passwordValidationError('Enter your current password.');
+      return;
+    }
+    if (!passwords.next) {
+      passwordValidationError('Enter a new password.');
+      return;
+    }
+    if (passwords.next.length < 8) {
+      passwordValidationError('Your new password must be at least 8 characters long.');
+      return;
+    }
+    if (/\s/.test(passwords.next)) {
+      passwordValidationError('Your new password cannot contain spaces.');
+      return;
+    }
+    if (!passwords.confirm) {
+      passwordValidationError('Confirm your new password.');
+      return;
+    }
+    if (passwords.next !== passwords.confirm) {
+      passwordValidationError('Your new password and confirmation do not match.');
+      return;
+    }
+    if (hasPassword && passwords.next === passwords.current) {
+      passwordValidationError('Your new password must be different from your current password.');
+      return;
+    }
+
+    notify.dismiss('password-validation-error');
     setBusy('password');
-    setToast(null);
     try {
       await apiFetch('/api/user/password', {
         method: 'PATCH',
@@ -138,10 +193,16 @@ export default function SettingsPage() {
         }),
       });
       setPasswords({ current: '', next: '', confirm: '' });
-      setToast({ tone: 'success', title: 'Password updated', message: 'You’ll be signed out shortly so you can sign in with your new password.' });
+      notify.success('Password updated', 'You’ll be signed out shortly so you can sign in with your new password.', { id: 'password-updated' });
       window.setTimeout(() => onSignOut?.(), 1400);
     } catch (err) {
-      notifyError(err);
+      if (err?.status === 401) return;
+      // Surface the backend's own validation message verbatim when available.
+      const message = apiErrorMessage(err, 'Failed to update password. Please try again.');
+      notify.error('Password not updated', message, {
+        id: 'password-update-error',
+        messageKey: `password-error-${message}`,
+      });
     } finally {
       setBusy('');
     }
@@ -149,21 +210,40 @@ export default function SettingsPage() {
 
   const removeAccount = async (event) => {
     event?.preventDefault?.();
-    if (deleteConfirmation !== 'DELETE') return;
+    if (deleteConfirmation !== 'DELETE') {
+      notify.error('Confirmation required', 'Type DELETE exactly to confirm account deletion.', {
+        id: 'delete-validation-error',
+        messageKey: 'delete-confirmation-error',
+      });
+      return;
+    }
+    if (hasPassword && !deletePassword) {
+      notify.error('Current password required', 'Enter your current password to delete your account.', {
+        id: 'delete-validation-error',
+        messageKey: 'delete-password-error',
+      });
+      return;
+    }
+
+    notify.dismiss('delete-validation-error');
     setBusy('delete');
-    setToast(null);
-    setDeleteError('');
     try {
       await apiFetch('/api/user/account', {
         method: 'DELETE',
         body: JSON.stringify({ currentPassword: deletePassword, confirmation: deleteConfirmation }),
       });
+      notify.success('Account deleted', 'Your Tux Tutor account and saved progress have been removed.', { id: 'account-deleted' });
       setDeleteOpen(false);
       onSignOut?.();
       navigate('/login', { replace: true });
     } catch (err) {
       if (err?.status === 401) return;
-      setDeleteError(err.message);
+      const message = apiErrorMessage(err, 'Failed to delete account. Please try again.');
+      notify.error('Account not deleted', message, {
+        id: 'delete-error',
+        messageKey: `delete-error-${message}`,
+      });
+    } finally {
       setBusy('');
     }
   };
@@ -177,12 +257,6 @@ export default function SettingsPage() {
           <p>Make Tux Tutor feel right for you.</p>
         </header>
 
-        {toast && (
-          <Toast tone={toast.tone} title={toast.title} onDismiss={() => setToast(null)}>
-            {toast.message}
-          </Toast>
-        )}
-
         {isLoading ? (
           <div className={styles.loading} role="status">
             <Spinner size="sm" />
@@ -192,7 +266,7 @@ export default function SettingsPage() {
           <div className={styles.sections}>
           <Card id="profile" padding="lg" className={styles.section}>
               <SectionHeading icon={UserRound} title="Profile" description="The name shown around Tux Tutor." />
-              <form className={styles.form} onSubmit={saveProfile}>
+              <form className={styles.form} onSubmit={saveProfile} noValidate>
                 <Input
                   label="Display name"
                   value={displayName}
@@ -200,7 +274,6 @@ export default function SettingsPage() {
                   placeholder="How should we address you?"
                   maxLength={30}
                   autoComplete="name"
-                  required
                 />
                 <div className={styles.settingRow}>
                   <div className={styles.settingLabel}>
@@ -271,7 +344,7 @@ export default function SettingsPage() {
             <Card padding="lg" className={styles.section}>
               <SectionHeading icon={KeyRound} title="Account" description="Manage your sign-in and account data." />
               <div className={styles.accountContent}>
-                <form className={styles.form} onSubmit={savePassword}>
+                <form className={styles.form} onSubmit={savePassword} noValidate>
                   <h3 className={styles.subheading}>Change password</h3>
                   {!hasPassword && <p className={styles.helper}>Your account uses a connected sign-in. You can set a password here too.</p>}
                   {hasPassword && (
@@ -279,8 +352,9 @@ export default function SettingsPage() {
                       label="Current password"
                       autoComplete="current-password"
                       value={passwords.current}
-                      onChange={(event) => setPasswords((prev) => ({ ...prev, current: event.target.value }))}
-                      required
+                      onChange={(event) => {
+                        setPasswords((prev) => ({ ...prev, current: event.target.value }));
+                      }}
                     />
                   )}
                   <div className={styles.passwordGrid}>
@@ -288,18 +362,18 @@ export default function SettingsPage() {
                       label="New password"
                       autoComplete="new-password"
                       value={passwords.next}
-                      onChange={(event) => setPasswords((prev) => ({ ...prev, next: event.target.value }))}
+                      onChange={(event) => {
+                        setPasswords((prev) => ({ ...prev, next: event.target.value }));
+                      }}
                       hint="At least 8 characters, no spaces."
-                      minLength={8}
-                      required
                     />
                     <PasswordInput
                       label="Confirm new password"
                       autoComplete="new-password"
                       value={passwords.confirm}
-                      onChange={(event) => setPasswords((prev) => ({ ...prev, confirm: event.target.value }))}
-                      minLength={8}
-                      required
+                      onChange={(event) => {
+                        setPasswords((prev) => ({ ...prev, confirm: event.target.value }));
+                      }}
                     />
                   </div>
                   <Button type="submit" size="sm" disabled={busy !== ''}>
@@ -317,10 +391,7 @@ export default function SettingsPage() {
                     variant="secondary"
                     size="sm"
                     className={styles.deleteButton}
-                    onClick={() => {
-                      setDeleteError('');
-                      setDeleteOpen(true);
-                    }}
+                    onClick={() => setDeleteOpen(true)}
                   >
                     <Trash2 size={15} /> Delete account
                   </Button>
@@ -352,8 +423,7 @@ export default function SettingsPage() {
           </>
         )}
       >
-        <form id="delete-account-form" className={styles.deleteForm} onSubmit={removeAccount}>
-          {deleteError && <p className={styles.formError} role="alert">{deleteError}</p>}
+        <form id="delete-account-form" className={styles.deleteForm} onSubmit={removeAccount} noValidate>
           {hasPassword && (
             <Input
               label="Current password"
@@ -361,7 +431,6 @@ export default function SettingsPage() {
               autoComplete="current-password"
               value={deletePassword}
               onChange={(event) => setDeletePassword(event.target.value)}
-              required
             />
           )}
           <Input
@@ -369,7 +438,6 @@ export default function SettingsPage() {
             value={deleteConfirmation}
             onChange={(event) => setDeleteConfirmation(event.target.value)}
             autoComplete="off"
-            required
           />
         </form>
       </Modal>
