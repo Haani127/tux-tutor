@@ -1,0 +1,2 @@
+-- Migration already applied directly to the database.
+-- This file is a placeholder so Prisma's migration history remains consistent.

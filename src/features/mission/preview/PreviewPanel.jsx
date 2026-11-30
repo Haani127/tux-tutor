@@ -2,14 +2,15 @@
 import React, { useCallback, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { motion, useReducedMotion } from 'motion/react';
-import { BookOpen, FolderTree, Lightbulb, ScanSearch } from 'lucide-react';
+import { BookOpen, FolderTree, Lightbulb, ScanSearch, Sparkles } from 'lucide-react';
 import TaskTab from './TaskTab';
 import FilesTab from './FilesTab';
 import HintsTab from './HintsTab';
 import CommandExplainer from './CommandExplainer';
+import AskTuxTab from './AskTuxTab';
 import styles from './PreviewPanel.module.css';
 
-const TAB_ORDER = ['task', 'files', 'hints', 'explainer'];
+const TAB_ORDER = ['task', 'files', 'hints', 'explainer', 'ask-tux'];
 const INDICATOR_ID = 'terminal-tabs-indicator';
 
 /**
@@ -42,6 +43,9 @@ export default function PreviewPanel({
   completedSteps = [],
   revealedHints = [],
   totalHints = 0,
+  hintsUsed = 0,
+  askTuxUsed = 0,
+  onAskTux,
   onRevealHint,
   isRevealingHint = false,
   vm,
@@ -103,6 +107,12 @@ export default function PreviewPanel({
             <ScanSearch size={14} aria-hidden="true" />
             <span>Explain</span>
           </Tabs.Trigger>
+
+          <Tabs.Trigger value="ask-tux" className={styles.tabBtn}>
+            {activeTab === 'ask-tux' && <ActiveIndicator reduceMotion={reduceMotion} />}
+            <Sparkles size={14} aria-hidden="true" />
+            <span>Ask Tux</span>
+          </Tabs.Trigger>
         </Tabs.List>
 
         {/* ── Tab Content — only the selected panel is mounted ────────── */}
@@ -133,6 +143,18 @@ export default function PreviewPanel({
         <Tabs.Content value="explainer" asChild>
           <motion.div className={styles.tabContent} {...panelMotion}>
             <CommandExplainer />
+          </motion.div>
+        </Tabs.Content>
+
+        <Tabs.Content value="ask-tux" asChild>
+          <motion.div className={styles.tabContent} {...panelMotion}>
+            <AskTuxTab
+              mission={mission}
+              vm={vm}
+              onAskTux={onAskTux}
+              askTuxUsed={askTuxUsed}
+              hintsUsed={hintsUsed}
+            />
           </motion.div>
         </Tabs.Content>
       </Tabs.Root>

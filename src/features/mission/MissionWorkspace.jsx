@@ -38,6 +38,9 @@ export default function MissionWorkspace({
   setCompletedSteps,
   revealedHints,
   totalHints,
+  hintsUsed,
+  askTuxUsed,
+  onAskTux,
   onRevealHint,
   isRevealingHint,
   onRecordFailure,
@@ -415,6 +418,9 @@ export default function MissionWorkspace({
             completedSteps={completedSteps}
             revealedHints={revealedHints}
             totalHints={totalHints}
+            hintsUsed={hintsUsed}
+            askTuxUsed={askTuxUsed}
+            onAskTux={onAskTux}
             onRevealHint={onRevealHint}
             isRevealingHint={isRevealingHint}
             vm={vm}

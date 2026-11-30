@@ -21,6 +21,7 @@ export function useMission(missionId) {
   const [revealedHints, setRevealedHints] = useState([]);
   const [totalHints, setTotalHints] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [askTuxUsed, setAskTuxUsed] = useState(0);
   const [isRevealingHint, setIsRevealingHint] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [completionResult, setCompletionResult] = useState(null);
@@ -116,6 +117,7 @@ export function useMission(missionId) {
       setMission(m);
       setTotalHints(m.totalHints || 0);
       setHintsUsed(m.hintsUsed || 0);
+      setAskTuxUsed(m.askTuxUsed || 0);
       setRevealedHints(m.revealedHints || []);
 
       if (m.userProgress?.stepsCompleted) {
@@ -177,6 +179,30 @@ export function useMission(missionId) {
       } finally {
         setIsRevealingHint(false);
       }
+    },
+    [missionId, getHeaders]
+  );
+
+  const askTux = useCallback(
+    async (question, commands = []) => {
+      const res = await fetch(`/api/missions/${missionId}/ask-tux`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({ question, commands }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Tux could not answer right now.');
+      }
+
+      if (typeof data.askTuxUsed === 'number') {
+        setAskTuxUsed(data.askTuxUsed);
+      } else {
+        setAskTuxUsed((prev) => prev + 1);
+      }
+
+      return data;
     },
     [missionId, getHeaders]
   );
@@ -315,6 +341,8 @@ export function useMission(missionId) {
     revealedHints,
     totalHints,
     hintsUsed,
+    askTuxUsed,
+    askTux,
     revealHint,
     isRevealingHint,
     recordMissionFailure,
