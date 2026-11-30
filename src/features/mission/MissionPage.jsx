@@ -16,6 +16,9 @@ function MissionPageContent({ missionId }) {
     setCompletedSteps,
     revealedHints,
     totalHints,
+    hintsUsed,
+    askTuxUsed,
+    askTux,
     revealHint,
     isRevealingHint,
     recordMissionFailure,
@@ -67,6 +70,9 @@ function MissionPageContent({ missionId }) {
       setCompletedSteps={setCompletedSteps}
       revealedHints={revealedHints}
       totalHints={totalHints}
+      hintsUsed={hintsUsed}
+      askTuxUsed={askTuxUsed}
+      onAskTux={askTux}
       onRevealHint={revealHint}
       isRevealingHint={isRevealingHint}
       onRecordFailure={recordMissionFailure}

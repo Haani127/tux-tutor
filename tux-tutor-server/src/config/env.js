@@ -2,7 +2,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 // Single place where environment variables are loaded and validated.
-require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
@@ -31,17 +31,29 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 /**
  * Ask Tux LLM configuration (OpenAI-compatible Chat Completions API).
+ * Supports OpenAI, Google Gemini (via GEMINI_API_KEY), or Grok/custom providers.
  * Optional: when the key is absent the endpoint reports 503 instead of
  * crashing the server, so the rest of the app keeps working.
  */
+const usingGemini =
+  !process.env.OPENAI_API_KEY && !process.env.LLM_API_KEY && Boolean(process.env.GEMINI_API_KEY);
+
 const LLM_API_KEY =
-  process.env.OPENAI_API_KEY || process.env.LLM_API_KEY || '';
+  process.env.OPENAI_API_KEY ||
+  process.env.LLM_API_KEY ||
+  process.env.GEMINI_API_KEY ||
+  '';
 const LLM_BASE_URL = (
   process.env.OPENAI_BASE_URL ||
   process.env.LLM_BASE_URL ||
-  'https://api.openai.com/v1'
+  (usingGemini
+    ? 'https://generativelanguage.googleapis.com/v1beta/openai'
+    : 'https://api.openai.com/v1')
 ).replace(/\/+$/, '');
-const LLM_MODEL = process.env.OPENAI_MODEL || process.env.LLM_MODEL || 'gpt-4o-mini';
+const LLM_MODEL =
+  process.env.OPENAI_MODEL ||
+  process.env.LLM_MODEL ||
+  (usingGemini ? process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite' : 'gpt-4o-mini');
 
 module.exports = {
   NODE_ENV,
