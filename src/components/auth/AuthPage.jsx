@@ -21,11 +21,16 @@ import {
 } from "lucide-react"
 import Spinner from '../ui/Spinner';
 import TuxModel from "../TuxModel"
-import { setStoredToken } from "../../utils/auth"
+import { setStoredToken, clearStoredAuth } from "../../utils/auth"
 import { API_BASE } from "../../utils/api"
+import { apiFetch, AUTH_TIMEOUT_MS } from "../../utils/apiClient"
+import { classifyError, ErrorType, isRecoverable } from "../../utils/networkErrors"
 
 const API_BASE_URL = `${API_BASE}/api/auth`
+const AUTH_REQUEST = { auth: false, authEndpoint: true, timeout: AUTH_TIMEOUT_MS }
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const SLOW_REQUEST_AFTER_MS = 8000
+const GOOGLE_SIGN_IN_ERROR = "We couldn't complete Google sign-in. Please try again."
 
 const PASSWORD_RULES = [
     { id: "length", label: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
@@ -137,6 +142,17 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
     const [otpCode, setOtpCode] = useState("")
     const [resendCountdown, setResendCountdown] = useState(0)
 
+    // Network-aware states: classification drives the inline message and the
+    // optional Retry action; refs guard against double submissions.
+    const [authErrorInfo, setAuthErrorInfo] = useState(null)
+    const [slowRequest, setSlowRequest] = useState(false)
+    const [loginRetryCountdown, setLoginRetryCountdown] = useState(0)
+    const loginSubmittingRef = useRef(false)
+    const signupSubmittingRef = useRef(false)
+    const otpSubmittingRef = useRef(false)
+    const resendSubmittingRef = useRef(false)
+    const resetSubmittingRef = useRef(false)
+
     // Password validation (min 8 characters)
     const rulesMet = PASSWORD_RULES.map((rule) => ({
         ...rule,
@@ -176,6 +192,45 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
         return `${mins}:${secs.toString().padStart(2, "0")}`
     }
 
+    // Once a request exceeds this duration, reassure the user instead of
+    // leaving a bare spinner — slow connections are not failures.
+    useEffect(() => {
+        if (!loading) {
+            setSlowRequest(false)
+            return undefined
+        }
+        const timer = setTimeout(() => setSlowRequest(true), SLOW_REQUEST_AFTER_MS)
+        return () => clearTimeout(timer)
+    }, [loading])
+
+    useEffect(() => {
+        if (loginRetryCountdown <= 0) return undefined
+        const timer = setInterval(() => {
+            setLoginRetryCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
+        }, 1000)
+        return () => clearInterval(timer)
+    }, [loginRetryCountdown])
+
+    const clearAuthError = () => {
+        setError("")
+        setAuthErrorInfo(null)
+    }
+
+    /** Translate any failure into one fixed, display-safe message. */
+    const reportAuthError = (err) => {
+        const info = classifyError(err, {
+            online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+            isAuthEndpoint: true,
+            isAuthenticatedRequest: false,
+        })
+        setError(info.message)
+        setAuthErrorInfo(info)
+        if (info.type === ErrorType.RATE_LIMITED && info.retryAfterMs > 0) {
+            setLoginRetryCountdown(Math.ceil(info.retryAfterMs / 1000))
+        }
+        return info
+    }
+
     // Process OAuth return parameters (from real Google OAuth callback redirect).
     // The server returns the JWT in the URL *fragment* (#...) so it never reaches
     // server logs; keep the legacy query-string path as a fallback.
@@ -193,10 +248,10 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
             if (token) {
                 setIsSuccess(true)
                 setStoredToken(token)
-                fetch(`${API_BASE_URL}/me`, {
+                apiFetch('/api/auth/me', {
+                    ...AUTH_REQUEST,
                     headers: { Authorization: `Bearer ${token}` },
                 })
-                    .then((res) => res.json())
                     .then((data) => {
                         if (data.user) {
                             window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
@@ -208,15 +263,18 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                 googleName: resolvedGoogleName,
                             })
                         } else {
-                            throw new Error("User session not found")
+                            throw new Error('Missing profile')
                         }
                     })
-                    .catch(() => {
+                    .catch((err) => {
+                        // The URL token was genuinely unusable; discard only it.
+                        clearStoredAuth()
                         setIsSuccess(false)
-                        setError("Failed to retrieve profile from Google sign-in.")
+                        reportAuthError(err)
                     })
             } else if (authError) {
-                setError(decodeURIComponent(authError))
+                // Never render a raw backend error string from the URL.
+                setError(GOOGLE_SIGN_IN_ERROR)
                 window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
             }
         } catch {
@@ -225,7 +283,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
     }, [onAuthSuccess])
 
     const handleGoogleSignIn = () => {
-        setError("")
+        clearAuthError()
         setIsGoogleLoading(true)
         try {
             window.location.href = `${API_BASE_URL}/google`
@@ -243,12 +301,12 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
         setIsCheckingEmail(true)
         setEmailExistsState(null)
         try {
-            const res = await fetch(`${API_BASE_URL}/check-email`, {
+            const data = await apiFetch('/api/auth/check-email', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: clean }),
+                dedupeKey: `check-email:${clean}`,
             })
-            const data = await res.json()
             if (data.exists) {
                 if (data.isUnverified || data.status === "UNVERIFIED") {
                     setEmailExistsState("UNVERIFIED")
@@ -274,7 +332,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
     // Step 1: User enters email, clicks Continue (or presses Enter)
     const handleEmailContinue = async (e) => {
         if (e && e.preventDefault) e.preventDefault()
-        setError("")
+        clearAuthError()
 
         const cleanEmail = email.trim().toLowerCase()
         if (!cleanEmail) {
@@ -307,7 +365,8 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
         setMode(newMode)
         setShowPasswordField(false)
         setPassword("")
-        setError("")
+        clearAuthError()
+        setLoginRetryCountdown(0)
         setLoginNotice("")
         setResetNotice("")
         setEmailExistsState(null)
@@ -319,8 +378,8 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
 
     // Forgot Password Dispatch Flow
     const handleForgotPassword = async () => {
-        if (isSendingReset || loading) return
-        setError("")
+        if (isSendingReset || loading || resetSubmittingRef.current) return
+        clearAuthError()
         setLoginNotice("")
         setResetNotice("")
 
@@ -336,54 +395,60 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
             return
         }
 
+        resetSubmittingRef.current = true
         setIsSendingReset(true)
         try {
-            const res = await fetch(`${API_BASE_URL}/forgot-password`, {
+            await apiFetch('/api/auth/forgot-password', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: cleanEmail }),
+                dedupeKey: `forgot-password:${cleanEmail}`,
             })
-            const data = await res.json()
-
-            if (!res.ok) {
-                throw new Error(data.error || "Unable to send reset email. Please try again.")
-            }
 
             setResetNotice("Reset link sent to your registered email — check your inbox. Expires in 15 minutes.")
         } catch (err) {
-            setError(err.message || "Failed to send password reset email. Please try again.")
+            reportAuthError(err)
         } finally {
+            resetSubmittingRef.current = false
             setIsSendingReset(false)
         }
     }
 
     // Resume verification for unverified account
     const handleResumeVerification = async () => {
-        if (loading || isCheckingEmail) return
-        setError("")
+        if (loading || isCheckingEmail || resendSubmittingRef.current) return
+        clearAuthError()
+        resendSubmittingRef.current = true
         setLoading(true)
         try {
             const cleanEmail = email.trim().toLowerCase()
-            const res = await fetch(`${API_BASE_URL}/send-otp`, {
+            const data = await apiFetch('/api/auth/send-otp', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: cleanEmail }),
+                dedupeKey: `send-otp:${cleanEmail}`,
             })
-            const data = await res.json()
             setMode("otp")
             setOtpCode("")
             setResendCountdown(data.cooldownSeconds || 30)
         } catch (err) {
-            setError(err.message || "Failed to dispatch verification code.")
+            reportAuthError(err)
         } finally {
+            resendSubmittingRef.current = false
             setLoading(false)
         }
     }
 
-    // Handle Login Submit
+    // Handle Login Submit — network failures are classified, never shown raw.
     const handleLoginSubmit = async (e) => {
-        e.preventDefault()
-        setError("")
+        e?.preventDefault?.()
+
+        // Ref guard: React state updates are asynchronous, so two rapid clicks
+        // would otherwise fire two authentication requests.
+        if (loginSubmittingRef.current || loading || isSuccess) return
+
+        clearAuthError()
+        setLoginRetryCountdown(0)
 
         const cleanEmail = email.trim().toLowerCase()
         if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
@@ -396,18 +461,17 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
             return
         }
 
+        loginSubmittingRef.current = true
         setLoading(true)
         try {
-            const res = await fetch(`${API_BASE_URL}/login`, {
+            const data = await apiFetch('/api/auth/login', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: cleanEmail, password }),
+                // Manual retry is the only retry for authentication: a
+                // credential-bearing POST is never automatically replayed.
+                dedupeKey: 'login-submit',
             })
-            const data = await res.json()
-
-            if (!res.ok) {
-                throw new Error(data.error || "Login failed. Check your email and password.")
-            }
 
             if (data.token) {
                 setStoredToken(data.token)
@@ -420,16 +484,18 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
             }, 500)
         } catch (err) {
-            setError(err.message || "Unable to sign in. Please verify your credentials.")
+            reportAuthError(err)
         } finally {
+            loginSubmittingRef.current = false
             setLoading(false)
         }
     }
 
     // Handle Sign Up Submit
     const handleSignUpSubmit = async (e) => {
-        e.preventDefault()
-        setError("")
+        e?.preventDefault?.()
+        if (signupSubmittingRef.current || loading || isSuccess) return
+        clearAuthError()
 
         if (emailExistsState === "EXISTS") {
             setError("An account with this email already exists. Please sign in.")
@@ -447,47 +513,41 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
             return
         }
 
+        signupSubmittingRef.current = true
         setLoading(true)
         try {
             const isAvail = await checkEmailAvailability(cleanEmail)
-            if (isAvail === false) {
-                setLoading(false)
-                return
-            }
+            if (isAvail === false) return
 
-            const res = await fetch(`${API_BASE_URL}/register`, {
+            const data = await apiFetch('/api/auth/register', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: cleanEmail }),
+                dedupeKey: `register:${cleanEmail}`,
             })
-            const data = await res.json()
 
-            if (res.status === 409 || data.code === "EMAIL_ALREADY_EXISTS") {
+            setMode("otp")
+            setOtpCode("")
+            setResendCountdown(data.cooldownSeconds || 30)
+        } catch (err) {
+            if (err.status === 409 || err.data?.code === "EMAIL_ALREADY_EXISTS") {
                 setEmailExistsState(null)
                 setMode("login")
                 setLoginNotice("An account with this email already exists. Please sign in.")
                 setPassword("")
-                setError("")
+                clearAuthError()
                 setShowPasswordField(true)
                 setTimeout(() => {
                     loginPasswordInputRef.current?.focus()
                 }, 250)
                 return
             }
-
-            if (!res.ok) {
-                if (res.status === 429 && data.retryAfter) {
-                    setResendCountdown(data.retryAfter)
-                }
-                throw new Error(data.error || "Failed to initiate registration.")
+            if (err.type === ErrorType.RATE_LIMITED && err.retryAfterMs > 0) {
+                setResendCountdown(Math.ceil(err.retryAfterMs / 1000))
             }
-
-            setMode("otp")
-            setOtpCode("")
-            setResendCountdown(data.cooldownSeconds || 30)
-        } catch (err) {
-            setError(err.message || "Failed to dispatch verification code.")
+            reportAuthError(err)
         } finally {
+            signupSubmittingRef.current = false
             setLoading(false)
         }
     }
@@ -495,29 +555,27 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
     // Handle OTP Verify
     const handleVerifyOtpSubmit = async (codeOverride) => {
         const codeToVerify = typeof codeOverride === "string" ? codeOverride : otpCode
-        setError("")
+        if (otpSubmittingRef.current || loading || isSuccess) return
+        clearAuthError()
 
         if (!codeToVerify || codeToVerify.length < 6) {
             setError("Please enter the complete 6-digit verification code.")
             return
         }
 
+        otpSubmittingRef.current = true
         setLoading(true)
         try {
-            const res = await fetch(`${API_BASE_URL}/verify-otp`, {
+            const data = await apiFetch('/api/auth/verify-otp', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     email: email.trim().toLowerCase(),
                     otp: codeToVerify.trim(),
                     password: password || undefined,
                 }),
+                dedupeKey: `verify-otp:${codeToVerify}`,
             })
-            const data = await res.json()
-
-            if (!res.ok) {
-                throw new Error(data.error || "Invalid verification code.")
-            }
 
             setIsSuccess(true)
             if (data.token) {
@@ -530,34 +588,34 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                 }
             }, 600)
         } catch (err) {
-            setError(err.message || "Verification failed. Check the code and try again.")
+            reportAuthError(err)
         } finally {
+            otpSubmittingRef.current = false
             setLoading(false)
         }
     }
 
     // Handle Resend OTP Code
     const handleResendCode = async () => {
-        if (resendCountdown > 0 || loading) return
-        setError("")
+        if (resendCountdown > 0 || loading || resendSubmittingRef.current) return
+        clearAuthError()
+        resendSubmittingRef.current = true
         setLoading(true)
         try {
-            const res = await fetch(`${API_BASE_URL}/send-otp`, {
+            const data = await apiFetch('/api/auth/send-otp', {
+                ...AUTH_REQUEST,
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: email.trim().toLowerCase() }),
+                dedupeKey: `send-otp:${email.trim().toLowerCase()}`,
             })
-            const data = await res.json()
-            if (!res.ok) {
-                if (res.status === 429 && data.retryAfter) {
-                    setResendCountdown(data.retryAfter)
-                }
-                throw new Error(data.error || "Failed to resend code.")
-            }
             setResendCountdown(data.cooldownSeconds || 30)
         } catch (err) {
-            setError(err.message || "Failed to resend verification code.")
+            if (err.type === ErrorType.RATE_LIMITED && err.retryAfterMs > 0) {
+                setResendCountdown(Math.ceil(err.retryAfterMs / 1000))
+            }
+            reportAuthError(err)
         } finally {
+            resendSubmittingRef.current = false
             setLoading(false)
         }
     }
@@ -714,7 +772,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <AlertCircle size={16} strokeWidth={2} className="apple-alert-icon" style={{ marginTop: '2px' }} aria-hidden="true" />
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
-                                            {error.includes("Google") && (
+                                            {Boolean(authErrorInfo?.oauthProvider) && (
                                                 <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
@@ -737,6 +795,21 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
                                                 </RippleButton>
                                             )}
+                                            {isRecoverable(authErrorInfo?.type) && (
+                                                <RippleButton
+                                                    type="button"
+                                                    className="apple-link apple-caption"
+                                                    disabled={loading || loginRetryCountdown > 0}
+                                                    onClick={() => handleLoginSubmit()}
+                                                >
+                                                    <span>
+                                                        {loginRetryCountdown > 0
+                                                            ? `Retry in ${loginRetryCountdown}s`
+                                                            : "Retry signing in"}
+                                                    </span>
+                                                    <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+                                                </RippleButton>
+                                            )}
                                         </div>
                                     )}
 
@@ -753,7 +826,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     value={email}
                                                     onChange={(e) => {
                                                         setEmail(e.target.value)
-                                                        if (error) setError("")
+                                                        if (error) clearAuthError()
                                                         if (loginNotice) setLoginNotice("")
                                                     }}
                                                     onKeyDown={(e) => {
@@ -763,7 +836,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                         }
                                                     }}
                                                     placeholder="you@example.com"
-                                                    autoComplete="email"
+                                                    autoComplete="username"
                                                     required
                                                     className={`apple-input ${loginNotice ? "is-existing-account" : ""}`}
                                                     disabled={loading || isSuccess}
@@ -771,16 +844,16 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             </div>
                                         </div>
 
-                                        <AnimatePresence initial={false}>
-                                            {showPasswordField && (
-                                                <motion.div
-                                                    key="login-password-slide"
-                                                    initial={{ opacity: 0, height: 0 }}
-                                                    animate={{ opacity: 1, height: "auto" }}
-                                                    exit={{ opacity: 0, height: 0 }}
-                                                    transition={{ duration: 0.32, ease: [0.25, 0.1, 0.25, 1.0] }}
-                                                    className="apple-password-slide-wrap"
-                                                >
+                                        {/* Keep the password field mounted at all times: Chrome warns about
+                                            accessibility when a password input is inserted into a live form. */}
+                                        <motion.div
+                                            className="apple-password-slide-wrap"
+                                            initial={false}
+                                            animate={{ opacity: showPasswordField ? 1 : 0, height: showPasswordField ? "auto" : 0 }}
+                                            transition={{ duration: 0.32, ease: [0.25, 0.1, 0.25, 1.0] }}
+                                            aria-hidden={!showPasswordField}
+                                            inert={!showPasswordField ? true : undefined}
+                                        >
                                                     <div className="apple-form-field" style={{ paddingTop: "2px" }}>
                                                         <div className="apple-label-row">
                                                             <label htmlFor="login-password" className="apple-label">
@@ -803,13 +876,14 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 value={password}
                                                                 onChange={(e) => {
                                                                     setPassword(e.target.value)
-                                                                    if (error) setError("")
+                                                                    if (error) clearAuthError()
                                                                 }}
                                                                 placeholder="Enter your password"
                                                                 autoComplete="current-password"
                                                                 required
                                                                 className="apple-input has-toggle"
-                                                                disabled={loading || isSuccess}
+                                                                disabled={!showPasswordField || loading || isSuccess}
+                                                                tabIndex={showPasswordField ? 0 : -1}
                                                             />
                                                             <RippleButton
                                                                 type="button"
@@ -825,9 +899,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                             </RippleButton>
                                                         </div>
                                                     </div>
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
+                                        </motion.div>
 
                                         <RippleButton
                                             type="submit"
@@ -842,7 +914,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             ) : loading ? (
                                                 <>
                                                     <Spinner size="sm" inherit />
-                                                    <span>Signing in...</span>
+                                                    <span>{slowRequest ? "Still signing in..." : "Signing in..."}</span>
                                                 </>
                                             ) : isSuccess ? (
                                                 <span>Redirecting...</span>
@@ -850,6 +922,12 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 "Sign In"
                                             )}
                                         </RippleButton>
+
+                                        {loading && slowRequest && showPasswordField && (
+                                            <p className="apple-caption" role="status" style={{ textAlign: 'center', margin: '8px 0 0' }}>
+                                                This is taking a little longer than usual. Please keep this page open.
+                                            </p>
+                                        )}
 
                                         {/* Divider with "OR" */}
                                         <div className="apple-auth-divider" role="separator" aria-label="or">
@@ -917,7 +995,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <AlertCircle size={16} strokeWidth={2} className="apple-alert-icon" style={{ marginTop: '2px' }} aria-hidden="true" />
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
-                                            {error.includes("Google") && (
+                                            {Boolean(authErrorInfo?.oauthProvider) && (
                                                 <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
@@ -952,7 +1030,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     setMode("login")
                                                     setShowPasswordField(true)
                                                     setPassword("")
-                                                    setError("")
+                                                    clearAuthError()
                                                 }}
                                                 style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--color-accent)', fontSize: '12.5px', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '2px' }}
                                             >
@@ -995,7 +1073,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                     onChange={(e) => {
                                                         setEmail(e.target.value)
                                                         if (emailExistsState) setEmailExistsState(null)
-                                                        if (error) setError("")
+                                                        if (error) clearAuthError()
                                                     }}
                                                     onKeyDown={(e) => {
                                                         if (e.key === "Enter" && !showPasswordField) {
@@ -1004,7 +1082,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                         }
                                                     }}
                                                     placeholder="you@example.com"
-                                                    autoComplete="email"
+                                                    autoComplete="username"
                                                     required
                                                     className={`apple-input ${isCheckingEmail ? "has-addon" : ""}`}
                                                     disabled={loading || isCheckingEmail}
@@ -1017,16 +1095,16 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                             </div>
                                         </div>
 
-                                        <AnimatePresence initial={false}>
-                                            {showPasswordField && (
-                                                <motion.div
-                                                    key="signup-password-slide"
-                                                    initial={{ opacity: 0, height: 0 }}
-                                                    animate={{ opacity: 1, height: "auto" }}
-                                                    exit={{ opacity: 0, height: 0 }}
-                                                    transition={{ duration: 0.32, ease: [0.25, 0.1, 0.25, 1.0] }}
-                                                    className="apple-password-slide-wrap"
-                                                >
+                                        {/* Keep the password field mounted at all times: Chrome warns about
+                                            accessibility when a password input is inserted into a live form. */}
+                                        <motion.div
+                                            className="apple-password-slide-wrap"
+                                            initial={false}
+                                            animate={{ opacity: showPasswordField ? 1 : 0, height: showPasswordField ? "auto" : 0 }}
+                                            transition={{ duration: 0.32, ease: [0.25, 0.1, 0.25, 1.0] }}
+                                            aria-hidden={!showPasswordField}
+                                            inert={!showPasswordField ? true : undefined}
+                                        >
                                                     <div className="apple-form-field" style={{ paddingTop: "2px" }}>
                                                         <label htmlFor="signup-password" className="apple-label">
                                                             Password
@@ -1039,13 +1117,14 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                                 value={password}
                                                                 onChange={(e) => {
                                                                     setPassword(e.target.value)
-                                                                    if (error) setError("")
+                                                                    if (error) clearAuthError()
                                                                 }}
                                                                 placeholder="Create a strong password"
                                                                 autoComplete="new-password"
                                                                 required
                                                                 className="apple-input has-toggle"
-                                                                disabled={loading}
+                                                                disabled={!showPasswordField || loading}
+                                                                tabIndex={showPasswordField ? 0 : -1}
                                                             />
                                                             <RippleButton
                                                                 type="button"
@@ -1106,9 +1185,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                             </div>
                                                         )}
                                                     </div>
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
+                                        </motion.div>
 
                                         <RippleButton
                                             type="submit"
@@ -1204,7 +1281,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 <AlertCircle size={16} strokeWidth={2} className="apple-alert-icon" style={{ marginTop: '2px' }} aria-hidden="true" />
                                                 <span style={{ flex: 1 }}>{error}</span>
                                             </div>
-                                            {error.includes("Google") && (
+                                            {Boolean(authErrorInfo?.oauthProvider) && (
                                                 <RippleButton
                                                     type="button"
                                                     onClick={handleGoogleSignIn}
@@ -1239,7 +1316,7 @@ export default function AuthPage({ onAuthSuccess, initialEmail = "", initialNoti
                                                 value={otpCode}
                                                 onChange={(val) => {
                                                     setOtpCode(val)
-                                                    if (error) setError("")
+                                                    if (error) clearAuthError()
                                                 }}
                                                 onComplete={(code) => handleVerifyOtpSubmit(code)}
                                                 disabled={loading || isSuccess}

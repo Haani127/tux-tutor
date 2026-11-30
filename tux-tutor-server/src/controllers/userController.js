@@ -152,11 +152,17 @@ async function changePassword(req, res) {
       select: { id: true, password: true },
     });
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
-    if (user.password && (typeof currentPassword !== 'string' || !(await bcrypt.compare(currentPassword, user.password)))) {
-      return res.status(400).json({ success: false, error: 'Current password is incorrect.' });
-    }
-    if (user.password && await bcrypt.compare(newPassword, user.password)) {
-      return res.status(400).json({ success: false, error: 'Choose a password you have not used before.' });
+    if (user.password) {
+      if (typeof currentPassword !== 'string' || !currentPassword) {
+        return res.status(400).json({ success: false, error: 'Enter your current password.' });
+      }
+      if (!(await bcrypt.compare(currentPassword, user.password))) {
+        return res.status(400).json({ success: false, error: 'Current password is incorrect.' });
+      }
+      // A new password identical to the current one is rejected before hashing.
+      if (await bcrypt.compare(newPassword, user.password)) {
+        return res.status(400).json({ success: false, error: 'New password must be different from your current password.' });
+      }
     }
 
     const hash = await bcrypt.hash(newPassword, 10);

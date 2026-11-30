@@ -114,6 +114,7 @@ async function login(req, res) {
       });
       return res.status(401).json({
         success: false,
+        code: 'INVALID_CREDENTIALS',
         error: 'No account found with this email. Please sign up to get started.',
       });
     }
@@ -141,6 +142,7 @@ async function login(req, res) {
 
       return res.status(401).json({
         success: false,
+        code: 'OAUTH_REQUIRED',
         provider: isGoogle ? 'google' : isGithub ? 'github' : 'oauth',
         error: providerName
           ? `This account was created with ${providerName}. Please click "Continue with ${providerName}" to log in.`
@@ -159,6 +161,7 @@ async function login(req, res) {
       });
       return res.status(401).json({
         success: false,
+        code: 'INVALID_CREDENTIALS',
         error: 'Incorrect password. Please check your credentials and try again.',
       });
     }

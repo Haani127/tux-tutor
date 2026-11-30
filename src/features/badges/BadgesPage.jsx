@@ -5,7 +5,6 @@ import AchievementArtwork from '../../components/ui/AchievementArtwork';
 import CountUp from '../../components/reactbits/CountUp';
 import ProgressBar from '../../components/ui/ProgressBar';
 import SegmentedControl from '../../components/ui/SegmentedControl';
-import Toast from '../../components/ui/Toast';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -18,6 +17,7 @@ import {
 import { useUserProgress } from '../../context/userProgressStore';
 import { Award, ChartNoAxesCombined, Check, Lock, Trophy } from 'lucide-react';
 import { badges } from './badgeData';
+import notify from '../../utils/toast';
 import styles from './BadgesPage.module.css';
 import { getStoredToken } from '../../utils/auth';
 import { API_BASE } from '../../utils/api';
@@ -176,7 +176,6 @@ export default function BadgesPage() {
   const progress = useUserProgress();
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedBadge, setSelectedBadge] = useState(null);
-  const [toast, setToast] = useState(null);
   const [earnedDates, setEarnedDates] = useState({});
   const achievementSavesRef = useRef(new Set());
 
@@ -281,14 +280,15 @@ export default function BadgesPage() {
       fresh.forEach((id) => { if (!next[id]) next[id] = now; });
       return next;
     });
-    setToast(badges.find((badge) => badge.id === fresh[0]) ?? null);
+    const unlocked = badges.find((badge) => badge.id === fresh[0]);
+    if (unlocked) {
+      notify.success(
+        'Achievement unlocked',
+        `${unlocked.name} — keep up the great work!`,
+        { id: 'achievement-unlock' }
+      );
+    }
   }, [earnedKey]);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timer = window.setTimeout(() => setToast(null), 3000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   const visible = useMemo(
     () => derived.filter(
@@ -442,19 +442,6 @@ export default function BadgesPage() {
           )}
         </section>
       </main>
-
-      {toast && (
-        <div className={styles.toastWrap}>
-          <Toast
-            tone="success"
-            icon={Award}
-            title="Achievement unlocked"
-            onDismiss={() => setToast(null)}
-          >
-            {toast.name}
-          </Toast>
-        </div>
-      )}
 
       {selectedEntry && (
         <AchievementDetail

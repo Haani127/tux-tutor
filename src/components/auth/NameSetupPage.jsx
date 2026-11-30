@@ -4,8 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, AlertCircle, Check, Pencil } from 'lucide-react';
 import TuxModel from '../TuxModel';
 import { useAuth } from '../../context/AuthContext';
-import { getStoredToken } from '../../utils/auth';
-import { API_BASE } from '../../utils/api';
+import { apiFetch } from '../../utils/apiClient';
+import { classifyError } from '../../utils/networkErrors';
 import { validateDisplayName } from '../../utils/user';
 import styles from './NameSetupPage.module.css';
 
@@ -30,6 +30,7 @@ export default function NameSetupPage({ onComplete }) {
   const [nameInput, setNameInput] = useState(initialPrefill);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function NameSetupPage({ onComplete }) {
   }, [mode]);
 
   const saveName = async (candidateName, { fromConfirm = false } = {}) => {
-    if (submitting) return;
+    if (submittingRef.current || submitting) return;
 
     const validation = validateDisplayName(candidateName);
     if (!validation.valid) {
@@ -54,23 +55,15 @@ export default function NameSetupPage({ onComplete }) {
     }
 
     setError('');
+    submittingRef.current = true;
     setSubmitting(true);
 
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/user/name`, {
+      const data = await apiFetch('/api/user/name', {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: JSON.stringify({ name: validation.value }),
+        dedupeKey: 'save-name',
       });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not save your name. Please try again.');
-      }
 
       if (updateCurrentUser) {
         const updated = data.user
@@ -93,8 +86,12 @@ export default function NameSetupPage({ onComplete }) {
       onComplete?.();
       navigate('/dashboard', { replace: true, state: null });
     } catch (err) {
-      setError(err.message || 'Could not save your name. Please try again.');
+      const info = classifyError(err, {
+        online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+      });
+      setError(info.message);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

@@ -14,20 +14,25 @@ test('stale session redirects to login with notice and no console noise', async 
     }));
   });
 
+  const expiredSession = JSON.stringify({
+    success: false,
+    code: 'TOKEN_EXPIRED',
+    error: 'Authentication session expired. Please sign in again.',
+  });
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Authentication session expired. Please sign in again.' }) })
+    route.fulfill({ status: 401, contentType: 'application/json', body: expiredSession })
   );
   await page.route('**/api/user/settings', (route) =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Authentication session expired. Please sign in again.' }) })
+    route.fulfill({ status: 401, contentType: 'application/json', body: expiredSession })
   );
   await page.route('**/api/dashboard', (route) =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Authentication session expired. Please sign in again.' }) })
+    route.fulfill({ status: 401, contentType: 'application/json', body: expiredSession })
   );
 
   await page.goto('http://localhost:5173/settings', { waitUntil: 'domcontentloaded' });
 
   await expect(page).toHaveURL(/\/login$/, { timeout: 15000 });
-  await expect(page.getByText('Authentication session expired. Please sign in again.')).toBeVisible();
+  await expect(page.getByText('Your session has expired. Please sign in again.')).toBeVisible();
 
   const token = await page.evaluate(() => localStorage.getItem('token'));
   expect(token).toBeNull();

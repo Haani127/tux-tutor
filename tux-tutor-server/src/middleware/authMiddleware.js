@@ -23,6 +23,7 @@ async function requireAuth(req, res, next) {
   if (!token) {
     return res.status(401).json({
       success: false,
+      code: 'MISSING_TOKEN',
       error: 'Access denied. No authentication token provided.',
     });
   }
@@ -38,6 +39,7 @@ async function requireAuth(req, res, next) {
     if (!user) {
       return res.status(401).json({
         success: false,
+        code: 'ACCOUNT_NOT_FOUND',
         error: 'Account not found. Please sign in again.',
       });
     }
@@ -46,6 +48,7 @@ async function requireAuth(req, res, next) {
     if (!decoded.pv || decoded.pv !== expectedTag) {
       return res.status(401).json({
         success: false,
+        code: 'SESSION_INVALIDATED',
         error: 'Your session was invalidated (password changed or expired). Please sign in again.',
       });
     }
@@ -56,12 +59,14 @@ async function requireAuth(req, res, next) {
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({
         success: false,
+        code: 'TOKEN_EXPIRED',
         error: 'Authentication session expired. Please sign in again.',
       });
     }
 
     return res.status(401).json({
       success: false,
+      code: 'INVALID_TOKEN',
       error: 'Invalid authentication token.',
     });
   }

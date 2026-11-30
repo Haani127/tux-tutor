@@ -2,8 +2,9 @@
 import RippleButton from '../../components/ui/RippleButton';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Circle, Users, Bell, ShieldCheck, Layers, ExternalLink } from 'lucide-react';
+import { CheckCircle2, Circle, Users, Bell, Layers, ExternalLink } from 'lucide-react';
 import Sidebar from '../../components/layout/Sidebar';
+import notify from '../../utils/toast';
 import styles from './SidebarPreviewPage.module.css';
 
 export default function SidebarPreviewPage({ currentUser: propUser }) {
@@ -18,14 +19,6 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [toastMessage, setToastMessage] = useState('');
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage('');
-    }, 3000);
-  };
 
   const activeUser =
     userMode === 'reference'
@@ -35,14 +28,28 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
   const activeKey = 'none';
 
   const handleSignOut = () => {
-    showToast('Sign out action triggered successfully');
+    notify.success('Sign out triggered', 'This is a preview action — no account was changed.', { id: 'preview-sign-out' });
   };
 
   const handleSendInvite = (e) => {
     e.preventDefault();
-    if (!inviteEmail) return;
+    const email = inviteEmail.trim();
+    if (!email) {
+      notify.error('Invitation not sent', 'Enter an email address to send an invitation.', {
+        id: 'preview-invite-error',
+        messageKey: 'preview-invite-empty',
+      });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      notify.error('Invitation not sent', 'Enter a valid email address.', {
+        id: 'preview-invite-error',
+        messageKey: 'preview-invite-invalid',
+      });
+      return;
+    }
     setIsInviteOpen(false);
-    showToast(`Invitation sent to ${inviteEmail}!`);
+    notify.success('Invitation sent', `An invitation was sent to ${email}.`, { id: 'preview-invite' });
     setInviteEmail('');
   };
 
@@ -235,7 +242,7 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   setIsSearchOpen(false);
-                  showToast(`Searched for "${searchQuery}"`);
+                  notify.info('Search submitted', `Searched for "${searchQuery}".`, { id: 'preview-search' });
                   setSearchQuery('');
                 } else if (e.key === 'Escape') {
                   setIsSearchOpen(false);
@@ -261,11 +268,10 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
           <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <h3 className={styles.modalTitle}>Invite Team Members</h3>
             <p className={styles.modalSub}>Collaborate on projects, missions, and sandbox environments.</p>
-            <form onSubmit={handleSendInvite}>
+            <form onSubmit={handleSendInvite} noValidate>
               <input
                 type="email"
                 autoFocus
-                required
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="colleague@example.com"
@@ -288,13 +294,6 @@ export default function SidebarPreviewPage({ currentUser: propUser }) {
         </div>
       )}
 
-      {/* ── Toast Notification ──────────────────────────────────────── */}
-      {toastMessage && (
-        <div className={styles.toast} role="status">
-          <ShieldCheck size={16} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </div>
   );
 }
