@@ -53,7 +53,7 @@ const LLM_BASE_URL = (
 const LLM_MODEL =
   process.env.OPENAI_MODEL ||
   process.env.LLM_MODEL ||
-  (usingGemini ? process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite' : 'gpt-4o-mini');
+  (usingGemini ? process.env.GEMINI_MODEL || 'gemini-3-flash-preview' : 'gpt-4o-mini');
 
 module.exports = {
   NODE_ENV,

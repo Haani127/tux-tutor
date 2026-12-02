@@ -589,6 +589,8 @@ export function VMProvider({ children, missionId }) {
         throw new Error(res.stdout || 'Shell unavailable during reset');
       }
       clearCommandHistory();
+      // Cancel any open prompt/quote (Ctrl+C), return interactive shell to /home/user, and clear
+      sendTerminalInput('\x03cd /home/user && clear\n');
       return true;
     } catch (err) {
       if (FATAL_LIB_ERROR_RE.test(err?.message || '') || !cxRef.current) {
@@ -604,7 +606,7 @@ export function VMProvider({ children, missionId }) {
       console.error('[CheerpX] Reset failed:', err);
       throw err;
     }
-  }, [runCommand, bootVM, clearCommandHistory]);
+  }, [runCommand, bootVM, clearCommandHistory, sendTerminalInput]);
 
   useEffect(() => {
     isAliveRef.current = true;

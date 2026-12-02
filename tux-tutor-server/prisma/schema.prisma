@@ -35,7 +35,7 @@ model User {
   theme               String               @default("light")
   terminalFontSize    Int                  @default(14) @map("terminal_font_size")
   profileIsPublic    Boolean              @default(true) @map("profile_is_public")
-  role                String               @default("user")
+  role                UserRole             @default(USER)
   createdAt           DateTime             @default(now())
 
   userMissions        UserMission[]
@@ -49,6 +49,11 @@ model User {
 }
 
 // ── Worlds ─────────────────────────────────────────────────────────────
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model World {
   id                 Int       @id @default(autoincrement())
   name               String
