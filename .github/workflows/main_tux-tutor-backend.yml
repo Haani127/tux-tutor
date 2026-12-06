@@ -1,6 +1,6 @@
 name: Tux Tutor Backend Deployment
 
-on:
+"on":
   workflow_dispatch:
 
 jobs:
