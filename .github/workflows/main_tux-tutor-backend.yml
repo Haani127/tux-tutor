@@ -1,3 +1,4 @@
+
 name: Tux Tutor Backend Deployment
 
 "on":
@@ -6,6 +7,9 @@ name: Tux Tutor Backend Deployment
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: "postgresql://user:password@localhost:5432/testdb"
 
     steps:
       - name: Checkout repository
@@ -23,5 +27,3 @@ jobs:
       - name: Generate Prisma Client
         working-directory: tux-tutor-server
         run: npx prisma generate
-        env:
-          DATABASE_URL: "postgresql://user:password@localhost:5432/testdb"
