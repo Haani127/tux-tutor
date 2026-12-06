@@ -23,3 +23,5 @@ jobs:
       - name: Generate Prisma Client
         working-directory: tux-tutor-server
         run: npx prisma generate
+        env:
+            DATABASE_URL: "postgresql://user:password@localhost:5432/testdb"
