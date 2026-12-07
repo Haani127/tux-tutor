@@ -3,6 +3,7 @@ import { loadCheerpX } from './cheerpxLoader';
 import { checkCrossOriginIsolation } from './isolationCheck';
 import { createCommandHistory } from './commandHistory';
 import { getStoredToken } from '../../../utils/auth';
+import { apiUrl } from '../../../utils/api';
 
 const VMContext = createContext(null);
 
@@ -239,7 +240,7 @@ export function VMProvider({ children, missionId }) {
       if (!/^\s*sudo(?:\s|$)/i.test(command)) return;
       const token = getStoredToken();
       if (!token) return;
-      fetch(`/api/missions/${missionId}/commands`, {
+      fetch(apiUrl(`/api/missions/${missionId}/commands`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ command }),

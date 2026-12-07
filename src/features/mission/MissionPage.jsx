@@ -5,6 +5,7 @@ import { useMission } from './useMission';
 import MissionWorkspace from './MissionWorkspace';
 import BootScreen from './BootScreen';
 import { getStoredToken } from '../../utils/auth';
+import { apiUrl } from '../../utils/api';
 
 function MissionPageContent({ missionId }) {
   const {
@@ -35,7 +36,7 @@ function MissionPageContent({ missionId }) {
   useEffect(() => () => {
     const token = getStoredToken();
     if (completedRef.current || !token || !missionId) return;
-    fetch(`/api/missions/${missionId}/abandoned`, {
+    fetch(apiUrl(`/api/missions/${missionId}/abandoned`), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       keepalive: true,

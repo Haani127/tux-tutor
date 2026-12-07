@@ -1,0 +1,16 @@
+{
+  "globalHeaders": {
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp"
+  },
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/assets/*",
+      "/fonts/*",
+      "/images/*",
+      "/api/*",
+      "/*.{png,ico,svg,jpg,jpeg,webp,woff,woff2,json,txt,pdf,glb}"
+    ]
+  }
+}

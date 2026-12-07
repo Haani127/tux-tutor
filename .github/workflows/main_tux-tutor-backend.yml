@@ -1,4 +1,3 @@
-
 name: Build and deploy Tux Tutor Backend
 
 "on":
@@ -32,6 +31,13 @@ jobs:
       - name: Generate Prisma Client
         working-directory: tux-tutor-server
         run: npx prisma generate
+
+      - name: Run backend tests
+        working-directory: tux-tutor-server
+        env:
+          NODE_ENV: test
+          JWT_SECRET: "ci-test-secret-minimum-32-characters-long"
+        run: npm test
 
       - name: Remove development dependencies
         working-directory: tux-tutor-server
