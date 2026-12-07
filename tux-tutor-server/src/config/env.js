@@ -27,7 +27,37 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
   JWT_SECRET = crypto.randomBytes(48).toString('hex');
 }
 
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+/**
+ * Frontend origin policy:
+ * - Production: required and must be a valid http(s) URL, fail-fast at boot.
+ * - Dev/test: fall back to http://localhost:5173 when omitted.
+ */
+function resolveFrontendUrl(rawValue, isProd = IS_PROD) {
+  const trimmed = typeof rawValue === 'string' ? rawValue.trim().replace(/\/+$/, '') : '';
+  if (!trimmed) {
+    if (isProd) {
+      throw new Error(
+        '[env] FRONTEND_URL must be set to a valid http(s) origin in production.'
+      );
+    }
+    return 'http://localhost:5173';
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`[env] FRONTEND_URL is not a valid URL: "${trimmed}"`);
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`[env] FRONTEND_URL must use http or https protocol: "${trimmed}"`);
+  }
+
+  return parsed.origin;
+}
+
+const FRONTEND_URL = resolveFrontendUrl(process.env.FRONTEND_URL, IS_PROD);
 
 /**
  * Ask Tux LLM configuration (OpenAI-compatible Chat Completions API).
@@ -61,6 +91,7 @@ module.exports = {
   IS_TEST,
   JWT_SECRET,
   FRONTEND_URL,
+  resolveFrontendUrl,
   LLM_API_KEY,
   LLM_BASE_URL,
   LLM_MODEL,

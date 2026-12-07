@@ -259,7 +259,10 @@ async function sendOtp(req, res) {
     const statusCode = err.statusCode || 500;
     return res.status(statusCode).json({
       success: false,
-      error: err.message || 'An unexpected error occurred while sending verification code.',
+      error:
+        statusCode >= 500
+          ? 'An unexpected error occurred while sending verification code.'
+          : err.message || 'Could not send verification code.',
       retryAfter: err.retryAfter,
     });
   }

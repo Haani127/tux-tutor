@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getStoredToken } from '../../utils/auth';
+import { apiUrl } from '../../utils/api';
 import { apiFetch } from '../../utils/apiClient';
 import { useUserProgress } from '../../context/userProgressStore';
 import { estimateMissionXpReward } from '../../utils/progressState';
@@ -69,7 +70,7 @@ export function useMission(missionId) {
     let promise;
     promise = (async () => {
       try {
-        const res = await fetch(`/api/missions/${missionId}/start`, {
+        const res = await fetch(apiUrl(`/api/missions/${missionId}/start`), {
           method: 'POST',
           headers: getHeaders(),
           signal: AbortSignal.timeout(MISSION_START_TIMEOUT_MS),
@@ -156,7 +157,7 @@ export function useMission(missionId) {
     async (hintIndex) => {
       setIsRevealingHint(true);
       try {
-        const res = await fetch(`/api/missions/${missionId}/hints/${hintIndex}`, {
+        const res = await fetch(apiUrl(`/api/missions/${missionId}/hints/${hintIndex}`), {
           method: 'POST',
           headers: getHeaders(),
         });
@@ -185,7 +186,7 @@ export function useMission(missionId) {
 
   const askTux = useCallback(
     async (question, commands = []) => {
-      const res = await fetch(`/api/missions/${missionId}/ask-tux`, {
+      const res = await fetch(apiUrl(`/api/missions/${missionId}/ask-tux`), {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({ question, commands }),
@@ -211,7 +212,7 @@ export function useMission(missionId) {
     const token = getStoredToken();
     if (!token) return;
     try {
-      await fetch(`/api/missions/${missionId}/failure`, {
+      await fetch(apiUrl(`/api/missions/${missionId}/failure`), {
         method: 'POST',
         headers: getHeaders(),
       });
@@ -229,7 +230,7 @@ export function useMission(missionId) {
       if (!token) return;
 
       try {
-        await fetch(`/api/missions/${missionId}/progress`, {
+        await fetch(apiUrl(`/api/missions/${missionId}/progress`), {
           method: 'POST',
           headers: getHeaders(),
           body: JSON.stringify({
@@ -278,7 +279,7 @@ export function useMission(missionId) {
 
     try {
       // 2. Complete mission API call
-      const res = await fetch(`/api/missions/${missionId}/complete`, {
+      const res = await fetch(apiUrl(`/api/missions/${missionId}/complete`), {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({
