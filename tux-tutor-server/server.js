@@ -75,6 +75,15 @@ app.use((req, res, next) => {
   next();
 });
 
+// Liveness health check for platform probes (no database query)
+app.get('/api/health/live', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    message: 'Tux Tutor API is alive',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // Basic health check (no internal error details leaked)
 app.get('/api/health', async (req, res) => {
   try {

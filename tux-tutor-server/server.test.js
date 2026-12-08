@@ -50,6 +50,19 @@ describe('Backend production readiness smoke tests', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
+  it('GET /api/health/live returns 200 without accessing Prisma', async () => {
+    let queryCalled = false;
+    prisma.$queryRaw = async () => {
+      queryCalled = true;
+      throw new Error('Prisma should not be called by /api/health/live');
+    };
+    const res = await request('/api/health/live');
+    assert.equal(res.status, 200);
+    assert.equal(res.json?.status, 'ok');
+    assert.equal(typeof res.json?.message, 'string');
+    assert.equal(queryCalled, false);
+  });
+
   it('GET /api/health returns 200 when database query succeeds', async () => {
     prisma.$queryRaw = async () => [{ '?column?': 1 }];
     const res = await request('/api/health');
