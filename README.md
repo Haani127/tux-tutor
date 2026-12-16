@@ -1,5 +1,9 @@
 # React + Vite
 
+## Deployed Frontend
+
+- Live URL: https://proud-ocean-0820dbb00.5.azurestaticapps.net/login
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:
